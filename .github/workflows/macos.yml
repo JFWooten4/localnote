@@ -1,0 +1,33 @@
+name: macOS
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: Swift tests
+        run: swift test
+      - name: Build application
+        run: bash scripts/build-app.sh
+      - name: Verify and archive application
+        run: |
+          test -x dist/Localnote.app/Contents/MacOS/Localnote
+          plutil -lint dist/Localnote.app/Contents/Info.plist
+          codesign --verify --strict dist/Localnote.app
+          ditto -c -k --keepParent dist/Localnote.app dist/Localnote.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Localnote-macOS
+          path: dist/Localnote.zip
+          if-no-files-found: error

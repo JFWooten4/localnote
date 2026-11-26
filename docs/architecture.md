@@ -1,0 +1,28 @@
+# Module boundaries
+
+The Swift package is the source of truth for dependencies. Feature targets cannot import the application or each other; the executable composes them.
+
+| Target | Owns | Dependencies |
+| --- | --- | --- |
+| NoteCore | Note, stable NoteID, collection invariants | Foundation |
+| NotePersistence | NoteStore protocol, versioned atomic JSON adapter | NoteCore |
+| NoteEditor | Text editing through Binding<String> | SwiftUI |
+| NotePalette | Injectable semantic colors | SwiftUI, AppKit |
+| NoteWindows | Window configuration protocol and native window bridge | SwiftUI, AppKit |
+| NoteBoard | Note previews, selection and creation intent | NoteCore, SwiftUI |
+| Localnote | Application shell, session, composition, storage location | Feature targets |
+
+## Integration contracts
+
+- Note IDs are generated once and preserved across edits, ordering, encoding and decoding. No title, timestamp, account or synchronization metadata is required or stored.
+- The editor receives a text binding; it does not read or write files. The board takes an ordered snapshot, selection binding and creation callback. Its preview is derived from note text, never stored as a title.
+- The session is the single in-process writer; windows share it, while each window owns its selection. Store methods are synchronous, throwing, and called serially. The JSON adapter validates identity and replaces the snapshot atomically. External edits or multiple independent writing processes are not supported yet.
+- The palette owns presentation defaults, not data. The window manager operates on a specific AppKit window provided by the hosting view.
+- No feature target should import another feature target except the documented dependencies. Add new interfaces in the owning target and compose them in the application rather than creating circular dependencies.
+- Maintain storage compatibility; bump the snapshot version and implement migration before changing its format. A failed load must never be interpreted as an empty notebook.
+
+## Parallel development
+
+Editor behavior, palette design, board layout, window behavior and storage can be developed separately in their owning directories. Keep new tests with the corresponding target; the initial XCTest target covers model and persistence contracts. Coordinate changes to the package manifest, shared model, storage schema and composition root.
+
+This is a foundation, not a full sticky-note product. Rich text, deletion, board geometry, custom palettes, per-note windows, autosave performance tuning and recovery of unsaved changes after a process exit are future features. The initial implementation writes the complete snapshot synchronously for each edit, appropriate for a small collection. The UI and build should be exercised on macOS before release.
