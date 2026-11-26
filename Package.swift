@@ -6,11 +6,23 @@ let package = Package(
   platforms: [.macOS(.v13)],
   products: [
     .library(name: "NoteCore", targets: ["NoteCore"]),
-    .library(name: "NotePersistence", targets: ["NotePersistence"])
+    .library(name: "NotePersistence", targets: ["NotePersistence"]),
+    .library(name: "NoteEditor", targets: ["NoteEditor"]),
+    .library(name: "NotePalette", targets: ["NotePalette"]),
+    .library(name: "NoteWindows", targets: ["NoteWindows"]),
+    .library(name: "NoteBoard", targets: ["NoteBoard"]),
+    .executable(name: "Localnote", targets: ["Localnote"])
   ],
   targets: [
     .target(name: "NoteCore"),
     .target(name: "NotePersistence", dependencies: ["NoteCore"]),
+    .target(name: "NoteEditor"),
+    .target(name: "NotePalette"),
+    .target(name: "NoteWindows"),
+    .target(name: "NoteBoard", dependencies: ["NoteCore"]),
+    .executableTarget(name: "Localnote", dependencies: [
+      "NoteCore", "NotePersistence", "NoteEditor", "NotePalette", "NoteWindows", "NoteBoard"
+    ]),
     .testTarget(name: "NoteCoreTests", dependencies: ["NoteCore", "NotePersistence"])
   ]
 )
