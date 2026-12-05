@@ -12,6 +12,9 @@ public struct StandardNoteWindowManager: NoteWindowManaging {
 
   public func configure(_ window: NSWindow) {
     window.contentMinSize = NSSize(width: 480, height: 280)
+    window.titleVisibility = .hidden
+    window.titlebarAppearsTransparent = true
+    window.hasShadow = true
   }
 }
 

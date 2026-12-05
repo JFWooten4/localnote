@@ -16,6 +16,20 @@ The script builds a release executable, assembles the application bundle from a 
 
 The macOS workflow runs Swift tests, builds and validates the bundle, and uploads a zipped app. Use the same Xcode/Swift version locally as CI for comparable builds.
 
+## Appearance and keyboard navigation
+
+Notes use seven rainbow paper colors with dark text in both system appearances.
+The initial color is derived from the stable note ID, without changing the stored
+format. The native note list remains available without a navigation toolbar;
+the editor fills the remaining window. Native window controls are retained.
+
+Use Tab and Shift-Tab to move between the note list, New Note button, and
+editor (enable Keyboard Navigation in macOS System Settings if needed).
+Use the arrow keys in the list to select a note, and Space to activate the
+focused New Note button. A newly created note moves focus to its editor.
+On macOS, verify keyboard focus, VoiceOver labels, selection, and paper colors
+in both appearances at the minimum window size and after resizing.
+
 ## Local storage
 
 Notes are saved to `~/Library/Application Support/Localnote/notes.json` as an ordered, versioned JSON snapshot. Each note has only an immutable ID and text. The session saves after edits and displays storage failures with a retry action. Loading an invalid or unsupported snapshot blocks editing instead of overwriting the file. Data is not encrypted by the application; make local backups as needed.

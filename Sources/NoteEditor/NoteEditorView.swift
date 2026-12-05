@@ -4,15 +4,20 @@ import SwiftUI
 public struct NoteEditorView: View {
   @Binding private var text: String
 
-  public init(text: Binding<String>) {
+  @FocusState private var localFocus: Bool
+  private let editorFocus: FocusState<Bool>.Binding?
+
+  public init(text: Binding<String>, focus: FocusState<Bool>.Binding? = nil) {
     _text = text
+    editorFocus = focus
   }
 
   public var body: some View {
     TextEditor(text: $text)
       .font(.system(.body))
       .scrollContentBackground(.hidden)
-      .padding(8)
+      .padding(6)
+      .focused(editorFocus ?? $localFocus)
       .accessibilityLabel("Note text")
   }
 }

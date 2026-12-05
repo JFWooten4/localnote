@@ -32,7 +32,8 @@ struct LocalnoteApp: App {
 private struct WorkspaceView: View {
   @ObservedObject var session: NoteSession
   @State private var selection: NoteID?
-  private let palette = NotePalette.system
+  @FocusState private var editorFocused: Bool
+  @State private var focusNewNote: NoteID?
 
   var body: some View {
     VStack(spacing: 0) {
@@ -45,20 +46,36 @@ private struct WorkspaceView: View {
         .padding(10)
       }
       if session.isLoaded {
-        NavigationSplitView {
-          NoteBoardView(notes: session.notes, selection: $selection) {
-            selection = session.createNote()
+        HStack(spacing: 0) {
+          NoteBoardView(notes: session.notes, selection: $selection, colors: { note in
+            let paper = NotePalette.rainbow(for: note.id)
+            return (paper.background, paper.foreground)
+          }) {
+            if let id = session.createNote() {
+              focusNewNote = id
+              selection = id
+            }
           }
-          .navigationSplitViewColumnWidth(min: 140, ideal: 200)
-        } detail: {
+          .frame(width: 168)
+          Divider()
           if let id = selection, session.notes.contains(where: { $0.id == id }) {
+            let paper = NotePalette.rainbow(for: id)
             NoteEditorView(text: Binding(
               get: { session.notes.first(where: { $0.id == id })?.text ?? "" },
               set: { session.updateText(id: id, text: $0) }
-            ))
+            ), focus: $editorFocused)
             .id(id)
-            .foregroundColor(palette.foreground)
-            .background(palette.background)
+            .foregroundColor(paper.foreground)
+            .tint(paper.foreground)
+            .environment(\.colorScheme, .light)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(paper.background)
+            .task {
+              if focusNewNote == id {
+                editorFocused = true
+                focusNewNote = nil
+              }
+            }
           } else {
             Text("Select or create a note")
               .foregroundStyle(.secondary)
