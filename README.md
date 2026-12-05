@@ -16,6 +16,10 @@ The script builds a release executable, assembles the application bundle from a 
 
 The macOS workflow runs Swift tests, builds and validates the bundle, and uploads a zipped app. Use the same Xcode/Swift version locally as CI for comparable builds.
 
+## Find in notes
+
+Choose Note > Find in Notes or press Command-F to search all notes without changing their order. Matching text is highlighted in contextual previews. Select a result (or press Return for the first result) to open and focus its note; Escape closes the search panel.
+
 ## Local storage
 
 Notes are saved to `~/Library/Application Support/Localnote/notes.json` as an ordered, versioned JSON snapshot. Each note has only an immutable ID and text. The session saves after edits and displays storage failures with a retry action. Loading an invalid or unsupported snapshot blocks editing instead of overwriting the file. Data is not encrypted by the application; make local backups as needed.
