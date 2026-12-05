@@ -13,6 +13,9 @@ struct LocalnoteApp: App {
   @StateObject private var session: NoteSession
 
   init() {
+    if CommandLine.arguments.dropFirst().elementsEqual(["--verify-offline"]) {
+      DistributionSmokeTest.runAndExit()
+    }
     let folder = URL.applicationSupportDirectory.appendingPathComponent("Localnote", isDirectory: true)
     _session = StateObject(wrappedValue: NoteSession(
       store: JSONNoteStore(fileURL: folder.appendingPathComponent("notes.json"))
