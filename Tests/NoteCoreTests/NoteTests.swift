@@ -31,6 +31,21 @@ final class NoteTests: XCTestCase {
     XCTAssertEqual(try store.load(), [])
   }
 
+  func testLargeCompactSnapshotRoundTrip() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let store = JSONNoteStore(fileURL: folder.appendingPathComponent("notes.json"))
+    let notes = (0..<500).map { Note(text: "Note \($0) 🦄\n" + String(repeating: "x", count: 4096)) }
+    try store.save(notes)
+    XCTAssertEqual(try store.load(), notes)
+    let data = try Data(contentsOf: store.fileURL)
+    XCTAssertFalse(data.contains(0x0A), "The snapshot should not contain formatting newlines")
+    try Data(#"{"version":2}"#.utf8).write(to: store.fileURL)
+    XCTAssertThrowsError(try store.load()) {
+      XCTAssertEqual($0 as? NoteStoreError, .unsupportedVersion(2))
+    }
+  }
+
   func testCorruptAndFutureSnapshotsAreNotTreatedAsEmpty() throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

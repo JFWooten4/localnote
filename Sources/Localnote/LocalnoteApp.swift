@@ -24,6 +24,7 @@ struct LocalnoteApp: App {
       WorkspaceView(session: session)
         .frame(minWidth: 480, minHeight: 280)
         .background(NoteWindowAccess(manager: StandardNoteWindowManager()))
+        .task { await session.reload() }
     }
     .defaultSize(width: 720, height: 440)
   }
@@ -51,9 +52,9 @@ private struct WorkspaceView: View {
           }
           .navigationSplitViewColumnWidth(min: 140, ideal: 200)
         } detail: {
-          if let id = selection, session.notes.contains(where: { $0.id == id }) {
+          if let id = selection, session.note(id: id) != nil {
             NoteEditorView(text: Binding(
-              get: { session.notes.first(where: { $0.id == id })?.text ?? "" },
+              get: { session.note(id: id)?.text ?? "" },
               set: { session.updateText(id: id, text: $0) }
             ))
             .id(id)
@@ -66,8 +67,14 @@ private struct WorkspaceView: View {
           }
         }
       } else {
-        Text("Local notes are unavailable.")
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Group {
+          if session.problem == nil {
+            ProgressView("Opening local notes…")
+          } else {
+            Text("Local notes are unavailable.")
+          }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
   }

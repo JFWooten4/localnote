@@ -17,8 +17,8 @@ public struct NoteBoardView: View {
   public var body: some View {
     VStack(spacing: 0) {
       List(notes, selection: $selection) { note in
-        Text(preview(of: note))
-          .lineLimit(2)
+        NotePreviewRow(note: note)
+          .equatable()
           .tag(note.id)
       }
       Button(action: createNote) {
@@ -29,8 +29,23 @@ public struct NoteBoardView: View {
     }
   }
 
-  private func preview(of note: Note) -> String {
-    let preview = note.text.trimmingCharacters(in: .whitespacesAndNewlines)
-    return preview.isEmpty ? "Empty note" : String(preview.prefix(120))
+}
+
+private struct NotePreviewRow: View, Equatable {
+  let note: Note
+
+  var body: some View {
+    Text(preview)
+      .lineLimit(2)
+  }
+
+  private var preview: String {
+    let text = note.text.drop(while: { $0.isWhitespace })
+    let prefix = text.prefix(120)
+    // Do not trim or allocate the entire note just to render a short preview.
+    let value = prefix.endIndex == text.endIndex
+      ? String(prefix).trimmingCharacters(in: .whitespacesAndNewlines)
+      : String(prefix)
+    return value.isEmpty ? "Empty note" : value
   }
 }

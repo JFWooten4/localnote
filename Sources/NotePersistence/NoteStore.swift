@@ -2,7 +2,7 @@ import Foundation
 import NoteCore
 
 /// A complete, ordered snapshot. The caller serializes access to a store.
-public protocol NoteStore {
+public protocol NoteStore: Sendable {
   func load() throws -> [Note]
   func save(_ notes: [Note]) throws
 }
@@ -21,6 +21,20 @@ public struct JSONNoteStore: NoteStore {
   private struct Snapshot: Codable {
     let version: Int
     let notes: [Note]
+
+    private enum CodingKeys: String, CodingKey { case version, notes }
+
+    init(version: Int, notes: [Note]) {
+      self.version = version
+      self.notes = notes
+    }
+
+    init(from decoder: Decoder) throws {
+      let container = try decoder.container(keyedBy: CodingKeys.self)
+      version = try container.decode(Int.self, forKey: .version)
+      guard version == 1 else { throw NoteStoreError.unsupportedVersion(version) }
+      notes = try container.decode([Note].self, forKey: .notes)
+    }
   }
 
   public func load() throws -> [Note] {
@@ -31,11 +45,7 @@ public struct JSONNoteStore: NoteStore {
       error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError {
       return []
     }
-    let decoder = JSONDecoder()
-    struct Header: Decodable { let version: Int }
-    let version = try decoder.decode(Header.self, from: data).version
-    guard version == 1 else { throw NoteStoreError.unsupportedVersion(version) }
-    let snapshot = try decoder.decode(Snapshot.self, from: data)
+    let snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
     try NoteCollection.validate(snapshot.notes)
     return snapshot.notes
   }
@@ -43,7 +53,6 @@ public struct JSONNoteStore: NoteStore {
   public func save(_ notes: [Note]) throws {
     try NoteCollection.validate(notes)
     let encoder = JSONEncoder()
-    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
     let data = try encoder.encode(Snapshot(version: 1, notes: notes))
     try FileManager.default.createDirectory(
       at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true

@@ -23,6 +23,6 @@ let package = Package(
     .executableTarget(name: "Localnote", dependencies: [
       "NoteCore", "NotePersistence", "NoteEditor", "NotePalette", "NoteWindows", "NoteBoard"
     ]),
-    .testTarget(name: "NoteCoreTests", dependencies: ["NoteCore", "NotePersistence"])
+    .testTarget(name: "NoteCoreTests", dependencies: ["NoteCore", "NotePersistence", "Localnote"])
   ]
 )
