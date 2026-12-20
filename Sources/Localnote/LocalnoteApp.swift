@@ -26,12 +26,15 @@ struct LocalnoteApp: App {
         .background(NoteWindowAccess(manager: StandardNoteWindowManager()))
     }
     .defaultSize(width: 720, height: 440)
+    .commands { NoteSearchCommands() }
   }
 }
 
 private struct WorkspaceView: View {
   @ObservedObject var session: NoteSession
   @State private var selection: NoteID?
+  @State private var showingSearch = false
+  @State private var searchFocusRequest: UUID?
   private let palette = NotePalette.system
 
   var body: some View {
@@ -45,6 +48,12 @@ private struct WorkspaceView: View {
         .padding(10)
       }
       if session.isLoaded {
+        if showingSearch {
+          NoteSearchPanel(notes: session.notes, choose: selectSearchResult) {
+            showingSearch = false
+          }
+          Divider()
+        }
         NavigationSplitView {
           NoteBoardView(notes: session.notes, selection: $selection) {
             selection = session.createNote()
@@ -55,7 +64,7 @@ private struct WorkspaceView: View {
             NoteEditorView(text: Binding(
               get: { session.notes.first(where: { $0.id == id })?.text ?? "" },
               set: { session.updateText(id: id, text: $0) }
-            ))
+            ), focusRequest: searchFocusRequest)
             .id(id)
             .foregroundColor(palette.foreground)
             .background(palette.background)
@@ -70,5 +79,17 @@ private struct WorkspaceView: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
+    .focusedSceneValue(\.showNoteSearch, {
+      guard session.isLoaded else { return }
+      searchFocusRequest = nil
+      showingSearch = true
+    })
+  }
+
+  private func selectSearchResult(_ id: NoteID) {
+    guard session.notes.contains(where: { $0.id == id }) else { return }
+    selection = id
+    showingSearch = false
+    searchFocusRequest = UUID()
   }
 }
