@@ -2,6 +2,10 @@
 
 A lightweight, native macOS notepad using SwiftUI and AppKit. Notes are plain text with stable UUIDs, without timestamps, mandatory titles, accounts, or cloud services.
 
+## Install
+
+Download the ZIP for your Mac architecture (arm64 for Apple silicon, x86_64 for Intel) from a [release](https://github.com/JFWooten4/localnote/releases) or the `Localnote-macOS` artifact of a successful macOS workflow. The artifact built by CI targets its runner's native architecture; a matching download may not be available for every Mac. Verify the supplied SHA-256 checksum with `shasum -a 256 -c Localnote-macOS-<arch>.zip.sha256` in the download directory, substituting the actual architecture. Extract `Localnote.app`, move it into Applications, and open it in Finder. No Xcode, Swift compiler, package manager, account, or internet connection is needed to use an installed app. The app is ad-hoc signed, not notarized or signed with a Developer ID; macOS may decline to open a downloaded build under Gatekeeper. Only use builds you trust, and follow Apple's normal security guidance rather than disabling Gatekeeper.
+
 ## Build and run
 
 Requires macOS 13 or later and the Swift 5.9 or newer toolchain (Xcode 15 or newer). No external Swift packages are required.
@@ -9,12 +13,15 @@ Requires macOS 13 or later and the Swift 5.9 or newer toolchain (Xcode 15 or new
 ```sh
 swift test
 bash scripts/build-app.sh
+bash scripts/archive-app.sh
 open dist/Localnote.app
 ```
 
 The script builds a release executable, assembles the application bundle from a checked-in property list and signs it locally with an ad-hoc signature. It does not require a developer account, signing certificate or network service. The result targets the build machine's architecture. The build is repeatable from source; byte-identical output across SDKs or toolchain versions is not guaranteed. It is not notarized.
 
-The macOS workflow runs Swift tests, builds and validates the bundle, and uploads a zipped app. Use the same Xcode/Swift version locally as CI for comparable builds.
+The archive script extracts the ZIP into a fresh temporary directory, validates the bundle and signature again, and executes its built-in standalone verification mode with network access denied and no development tools on PATH. It exercises note creation, editing, saving, and restoration against a temporary snapshot, not personal notes. The archive and checksum are uploaded by the macOS workflow; when a GitHub release is published, the same verified files are attached to its tag. Use the same Xcode/Swift version locally as CI for comparable builds.
+
+The offline smoke check verifies the installed binary's local storage path through the production session, not interactive GUI behavior or the remaining feature checklist. To manually test the GUI, use a separate test macOS account, open the extracted app while disconnected, create and edit a sample note, quit, relaunch, and confirm the edit remains.
 
 ## Find in notes
 
