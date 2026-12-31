@@ -166,7 +166,35 @@ final class ListTextView: NSTextView {
 
   /// Clipboard exports use the raw document, not its transient presentation attributes.
   override var writablePasteboardTypes: [NSPasteboard.PasteboardType] {
-    super.writablePasteboardTypes.filter { $0 == .string }
+    selectedRanges.contains { $0.rangeValue.length > 0 } ? [.string] : []
+  }
+
+  override func writeSelection(to pboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
+    guard type == .string else { return false }
+    let source = string as NSString
+    let parts = selectedRanges.map(\.rangeValue).filter { $0.length > 0 }.map {
+      source.substring(with: $0)
+    }
+    guard !parts.isEmpty else { return false }
+    return pboard.setString(parts.joined(separator: "\n"), forType: .string)
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    let center = NotificationCenter.default
+    for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+      center.removeObserver(self, name: name, object: nil)
+      if window != nil {
+        center.addObserver(self, selector: #selector(undoOrRedoDidChange(_:)), name: name, object: nil)
+      }
+    }
+  }
+
+  @objc private func undoOrRedoDidChange(_ notification: Notification) {
+    guard let manager = notification.object as? UndoManager, manager === undoManager else { return }
+    // AppKit can restore the native string without calling textDidChange on undo.
+    // Reconcile the production binding after the operation, without replacing text.
+    delegate?.textDidChange?(Notification(name: NSText.didChangeNotification, object: self))
   }
 
   /// Prefer literal Markdown when another application supplies both raw text and styled text.
