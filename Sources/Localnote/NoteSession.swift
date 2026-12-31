@@ -7,6 +7,7 @@ import NotePersistence
 @MainActor
 final class NoteSession: ObservableObject {
   @Published private(set) var notes: [Note] = []
+  @Published private(set) var recentlyDeleted: DeletedNote?
   @Published private(set) var problem: String?
   @Published private(set) var isLoaded = false
   private let store: any NoteStore
@@ -20,8 +21,10 @@ final class NoteSession: ObservableObject {
   func reload() {
     guard !isLoaded else { return }
     do {
-      notes = try store.load()
+      let snapshot = try store.loadRecoverySnapshot()
+      notes = snapshot.notes
       colorCycle = NoteColorCycle(noteCount: notes.count)
+      recentlyDeleted = snapshot.recentlyDeleted
       isLoaded = true
       problem = nil
     } catch {
@@ -63,11 +66,39 @@ final class NoteSession: ObservableObject {
   func save() {
     guard isLoaded else { return }
     do {
-      try store.save(notes)
+      try store.saveRecoverySnapshot(NoteRecoverySnapshot(notes: notes, recentlyDeleted: recentlyDeleted))
       problem = nil
     } catch {
       problem = "Changes are in memory but could not be saved: \(error.localizedDescription)"
     }
+  }
+
+  func deleteNote(id: NoteID) -> Bool {
+    guard isLoaded else { return false }
+    var next = NoteRecoverySnapshot(notes: notes, recentlyDeleted: recentlyDeleted)
+    return next.delete(id: id) && commitRecovery(next)
+  }
+
+  func restoreNote() -> NoteID? {
+    guard isLoaded else { return nil }
+    var next = NoteRecoverySnapshot(notes: notes, recentlyDeleted: recentlyDeleted)
+    guard let id = next.restore(), commitRecovery(next) else { return nil }
+    return id
+  }
+
+  private func commitRecovery(_ snapshot: NoteRecoverySnapshot) -> Bool {
+    do {
+      try store.saveRecoverySnapshot(snapshot)
+      problem = nil
+    } catch let pending as PendingNotePublication {
+      problem = "Change saved for recovery; retry publication: \(pending.underlying.localizedDescription)"
+    } catch {
+      problem = "The note was not moved: \(error.localizedDescription)"
+      return false
+    }
+    notes = snapshot.notes
+    recentlyDeleted = snapshot.recentlyDeleted
+    return true
   }
 
   func retry() {

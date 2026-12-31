@@ -60,6 +60,21 @@ private struct WorkspaceView: View {
           }
           Divider()
         }
+        if session.recentlyDeleted != nil {
+          HStack {
+            Text("Latest note deleted").foregroundStyle(.secondary)
+            Spacer()
+            Button("Undo Delete") {
+              if let id = session.restoreNote() {
+                selection = id
+                searchFocusRequest = UUID()
+                revealRequest = UUID()
+              }
+            }
+            .help("Restore the last deleted note. Deleting another note replaces this recovery.")
+          }
+          .padding(8)
+        }
         NoteBoardView(
           notes: session.notes,
           selection: $selection,
@@ -78,6 +93,10 @@ private struct WorkspaceView: View {
             }
             Divider()
             FloatingNoteActions(note: note, presenter: floatingNotes)
+            Divider()
+            Button(session.recentlyDeleted == nil ? "Delete Note" : "Delete Note (Replace Recovery)", role: .destructive) {
+              if session.deleteNote(id: note.id), selection == note.id { selection = nil }
+            }
           }
         ) { note in
           NoteEditorView(text: Binding(
@@ -90,6 +109,9 @@ private struct WorkspaceView: View {
         Text("Local notes are unavailable.")
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
+    }
+    .onChange(of: session.notes.map(\.id)) { ids in
+      if let selected = selection, !ids.contains(selected) { selection = nil }
     }
     .focusedSceneValue(\.showNoteSearch, {
       guard session.isLoaded else { return }
