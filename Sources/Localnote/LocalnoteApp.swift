@@ -10,27 +10,34 @@ import NoteBoard
 @MainActor
 struct LocalnoteApp: App {
   @StateObject private var session: NoteSession
+  @StateObject private var floatingNotes: FloatingNotePresenter
 
   init() {
     let folder = URL.applicationSupportDirectory.appendingPathComponent("Localnote", isDirectory: true)
-    _session = StateObject(wrappedValue: NoteSession(
+    let session = NoteSession(
       store: JSONNoteStore(fileURL: folder.appendingPathComponent("notes.json"))
-    ))
+    )
+    _session = StateObject(wrappedValue: session)
+    _floatingNotes = StateObject(wrappedValue: FloatingNotePresenter(session: session))
   }
 
   var body: some Scene {
     WindowGroup("Localnote") {
-      WorkspaceView(session: session)
+      WorkspaceView(session: session, floatingNotes: floatingNotes)
         .frame(minWidth: 480, minHeight: 280)
         .background(NoteWindowAccess(manager: StandardNoteWindowManager()))
     }
     .defaultSize(width: 720, height: 440)
-    .commands { NoteSearchCommands() }
+    .commands {
+      NoteSearchCommands()
+      FloatingNoteCommands(session: session, presenter: floatingNotes)
+    }
   }
 }
 
 private struct WorkspaceView: View {
   @ObservedObject var session: NoteSession
+  let floatingNotes: FloatingNotePresenter
   @State private var selection: NoteID?
   @State private var showingSearch = false
   @State private var searchFocusRequest: UUID?
@@ -53,6 +60,21 @@ private struct WorkspaceView: View {
           }
           Divider()
         }
+        if session.recentlyDeleted != nil {
+          HStack {
+            Text("Latest note deleted").foregroundStyle(.secondary)
+            Spacer()
+            Button("Undo Delete") {
+              if let id = session.restoreNote() {
+                selection = id
+                searchFocusRequest = UUID()
+                revealRequest = UUID()
+              }
+            }
+            .help("Restore the last deleted note. Deleting another note replaces this recovery.")
+          }
+          .padding(8)
+        }
         NoteBoardView(
           notes: session.notes,
           selection: $selection,
@@ -69,6 +91,12 @@ private struct WorkspaceView: View {
             NoteColorMenu(color: note.color) { color in
               session.updateNote(id: note.id) { $0.color = color }
             }
+            Divider()
+            FloatingNoteActions(note: note, presenter: floatingNotes)
+            Divider()
+            Button(session.recentlyDeleted == nil ? "Delete Note" : "Delete Note (Replace Recovery)", role: .destructive) {
+              if session.deleteNote(id: note.id), selection == note.id { selection = nil }
+            }
           }
         ) { note in
           NoteEditorView(text: Binding(
@@ -81,6 +109,9 @@ private struct WorkspaceView: View {
         Text("Local notes are unavailable.")
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
+    }
+    .onChange(of: session.notes.map(\.id)) { ids in
+      if let selected = selection, !ids.contains(selected) { selection = nil }
     }
     .focusedSceneValue(\.showNoteSearch, {
       guard session.isLoaded else { return }

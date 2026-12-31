@@ -33,7 +33,7 @@ final class NotePersistenceTests: XCTestCase {
       let snapshot = try XCTUnwrap(
         JSONSerialization.jsonObject(with: Data(contentsOf: store.fileURL)) as? [String: Any]
       )
-      XCTAssertEqual(snapshot["version"] as? Int, 2)
+      XCTAssertEqual(snapshot["version"] as? Int, 3)
       XCTAssertEqual(try store.load(), notes)
     }
   }
@@ -67,6 +67,59 @@ final class NotePersistenceTests: XCTestCase {
       XCTAssertEqual(Set(snapshot.keys), ["version", "notes"])
       XCTAssertEqual(Set(rows[0].keys), ["id", "text", "color", "geometry", "floatingWindow"])
       XCTAssertEqual(rows[0]["color"] as? String, "violet")
+    }
+  }
+
+  func testV2MigrationRetainsEveryNoteAndHasNoRecoverySlot() throws {
+    try withStore { store in
+      let original = [Note(text: "Existing", color: .cyan)]
+      let encoded = try JSONEncoder().encode(original)
+      let noteRows = try JSONSerialization.jsonObject(with: encoded)
+      let legacy = try JSONSerialization.data(withJSONObject: ["version": 2, "notes": noteRows])
+      try legacy.write(to: store.fileURL)
+      XCTAssertEqual(try store.loadRecoverySnapshot(), NoteRecoverySnapshot(notes: original))
+      XCTAssertEqual(try Data(contentsOf: store.fileURL), legacy)
+    }
+  }
+
+  func testRecoveryRestoresIdentityTextColorGeometryAndOrderAfterRestart() throws {
+    try withStore { store in
+      let note = Note(text: "Synthetic", color: .violet,
+        geometry: NoteGeometry(x: 70, y: 20, width: 300, height: 200),
+        floatingWindow: NoteFloatingWindow(isVisible: true, isAlwaysOnTop: true))
+      let original = [Note(text: "A"), note, Note(text: "B")]
+      try store.save(original)
+      var snapshot = try store.loadRecoverySnapshot()
+      XCTAssertTrue(snapshot.delete(id: note.id))
+      try store.saveRecoverySnapshot(snapshot)
+      var restart = try JSONNoteStore(fileURL: store.fileURL).loadRecoverySnapshot()
+      XCTAssertEqual(restart.notes, [original[0], original[2]])
+      XCTAssertEqual(restart.recentlyDeleted?.note, note)
+      XCTAssertEqual(restart.restore(), note.id)
+      XCTAssertEqual(restart.notes, original)
+      XCTAssertNil(restart.restore())
+      try store.saveRecoverySnapshot(restart)
+      XCTAssertNil(try store.loadRecoverySnapshot().recentlyDeleted)
+    }
+  }
+
+  func testStagedDeletionAndOrdinaryEditsRetainOneRecoverySlot() throws {
+    try withStore { store in
+      let notes = [Note(text: "A"), Note(text: "B"), Note(text: "C")]
+      try store.save(notes)
+      var snapshot = try store.loadRecoverySnapshot()
+      XCTAssertTrue(snapshot.delete(id: notes[0].id))
+      try JSONNoteStore(fileURL: store.pendingURL).saveRecoverySnapshot(snapshot)
+      XCTAssertEqual(try store.loadRecoverySnapshot(), snapshot)
+      XCTAssertTrue(snapshot.delete(id: notes[1].id))
+      try store.saveRecoverySnapshot(snapshot)
+      var edited = snapshot.notes
+      edited[0].text = "Edited C"
+      try store.save(edited)
+      XCTAssertEqual(try store.loadRecoverySnapshot().recentlyDeleted?.note, notes[1])
+      let invalid = NoteRecoverySnapshot(notes: [notes[1]], recentlyDeleted: snapshot.recentlyDeleted)
+      XCTAssertThrowsError(try store.saveRecoverySnapshot(invalid))
+      XCTAssertEqual(try store.loadRecoverySnapshot().notes, edited)
     }
   }
 
