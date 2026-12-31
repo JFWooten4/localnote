@@ -111,7 +111,7 @@ public final class FloatingNoteWindows: NSObject, ObservableObject, NSWindowDele
   }
 
   // Internal access for integration tests, not another model or public API.
-  func window(for id: NoteID) -> NSWindow? { entries[id]?.window }
+  package func window(for id: NoteID) -> NSWindow? { entries[id]?.window }
 
   private func makeWindow(content: NSView, state: NoteFloatingWindow) -> NSWindow {
     let window = NSWindow(contentRect: .zero,

@@ -7,7 +7,7 @@
 - [x] Implement independent floating sticky-note windows with optional always-on-top behavior, dragging, resizing, hide and restore behavior, and multi-monitor support. Closing a window must hide its note rather than delete it.
 - [x] Implement safe note deletion with immediate undo and a minimal recovery mechanism. Avoid intrusive confirmation dialogs for ordinary note deletion.
 - [x] Implement plain-text and Markdown clipboard interoperability, preserving lists and checkboxes when copying between Localnote and other applications. Support normal macOS undo, redo, text selection and keyboard editing conventions.
-- [ ] Integrate all Localnote features into a cohesive application, reconcile overlapping editor and window-management changes, and verify that creating, editing, moving, hiding, restoring and deleting notes work consistently.
+- [x] Integrate all Localnote features into a cohesive application, reconcile overlapping editor and window-management changes, and verify that creating, editing, moving, hiding, restoring and deleting notes work consistently.
 - [ ] Polish Localnote's appearance with edge-to-edge rainbow-colored notes, restrained window controls, subtle shadows, compact spacing, native typography and accessible keyboard navigation. Remove all unnecessary interface chrome.
 - [ ] Optimize Localnote for instant startup, responsive typing, low idle CPU usage, minimal memory consumption and efficient persistence, including with hundreds of notes.
 - [ ] Add comprehensive regression tests for Markdown editing, list continuation, checkbox toggling, automatic saving, window restoration, color assignment, undo, keyboard shortcuts and interrupted-write recovery.

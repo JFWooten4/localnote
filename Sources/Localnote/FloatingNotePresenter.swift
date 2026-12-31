@@ -11,12 +11,13 @@ import NoteWindows
 @MainActor
 final class FloatingNotePresenter: ObservableObject {
   private let session: NoteSession
-  private let windows = FloatingNoteWindows()
+  private let windows: FloatingNoteWindows
   private let focus = FloatingNoteFocus()
   private var observation: AnyCancellable?
 
-  init(session: NoteSession) {
+  init(session: NoteSession, windows: FloatingNoteWindows? = nil) {
     self.session = session
+    self.windows = windows ?? FloatingNoteWindows()
     // @Published emits before its mutation; defer the reconciliation until the
     // new snapshot is installed, and avoid publishing while SwiftUI renders.
     observation = session.$notes.sink { [weak self] _ in
@@ -120,10 +121,7 @@ private struct FloatingNoteEditor: View {
           }
           .padding(6)
         }
-        NoteEditorView(text: Binding(
-          get: { session.notes.first(where: { $0.id == id })?.text ?? "" },
-          set: { session.updateText(id: id, text: $0) }),
-          focusRequest: focus.requests[id], textColor: NotePalette.rainbowForeground(note.color))
+        SessionNoteEditor(session: session, id: id, focusRequest: focus.requests[id])
       }
       .foregroundColor(palette.foreground)
       .background(palette.background)

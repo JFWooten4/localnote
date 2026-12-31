@@ -107,11 +107,8 @@ private struct WorkspaceView: View {
             }
           }
         ) { note in
-          NoteEditorView(text: Binding(
-            get: { session.notes.first(where: { $0.id == note.id })?.text ?? "" },
-            set: { session.updateText(id: note.id, text: $0) }
-          ), focusRequest: searchFocusRequest, textColor: NotePalette.rainbowForeground(note.color))
-          .id(note.id)
+          SessionNoteEditor(session: session, id: note.id, focusRequest: searchFocusRequest)
+            .id(note.id)
         }
       } else {
         Text("Local notes are unavailable.")

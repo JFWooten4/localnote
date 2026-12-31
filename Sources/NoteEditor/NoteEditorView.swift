@@ -50,6 +50,10 @@ struct MarkdownTextView: NSViewRepresentable {
     editor.setAccessibilityLabel("Note text")
     editor.string = text
     editor.delegate = context.coordinator
+    editor.onWindowAttached = { [weak coordinator = context.coordinator, weak editor] in
+      guard let coordinator, let editor else { return }
+      coordinator.requestFocus(editor)
+    }
     scroll.documentView = editor
     context.coordinator.render(editor)
     return scroll
@@ -61,37 +65,55 @@ struct MarkdownTextView: NSViewRepresentable {
     let appearanceChanged = coordinator.parent.colorScheme != colorScheme || coordinator.parent.textColor != textColor
     coordinator.parent = self
     if editor.string != text && !editor.hasMarkedText() {
-      let selections = editor.selectedRanges
-      coordinator.updating = true
-      editor.string = text
-      let length = (text as NSString).length
-      editor.selectedRanges = selections.map {
-        let range = $0.rangeValue
-        let start = min(range.location, length)
-        return NSValue(range: NSRange(location: start, length: min(range.length, length - start)))
-      }
-      coordinator.updating = false
-      coordinator.render(editor)
+      coordinator.replaceFromModel(editor)
     } else if appearanceChanged {
       coordinator.render(editor)
     }
 
-    if let request = focusRequest, request != coordinator.lastFocusRequest {
-      coordinator.lastFocusRequest = request
-      DispatchQueue.main.async { [weak editor, weak coordinator] in
-        guard let editor, let coordinator, coordinator.lastFocusRequest == request,
-              coordinator.parent.focusRequest == request else { return }
-        editor.window?.makeFirstResponder(editor)
-      }
-    } else if focusRequest == nil {
-      coordinator.lastFocusRequest = nil
-    }
+    coordinator.requestFocus(editor)
   }
 
   final class Coordinator: NSObject, NSTextViewDelegate {
     var parent: MarkdownTextView
     var updating = false
     var lastFocusRequest: UUID?
+    private let editorUndo = UndoManager()
+
+    // A board window can host different note IDs over its lifetime. Never
+    // register their edits on a shared window-level undo stack.
+    func undoManager(for view: NSTextView) -> UndoManager? { editorUndo }
+
+    func replaceFromModel(_ editor: NSTextView) {
+      let selections = editor.selectedRanges
+      updating = true
+      editor.breakUndoCoalescing()
+      editorUndo.removeAllActions()
+      editorUndo.disableUndoRegistration()
+      editor.string = parent.text
+      let length = (parent.text as NSString).length
+      editor.selectedRanges = selections.map {
+        let range = $0.rangeValue
+        let start = min(range.location, length)
+        return NSValue(range: NSRange(location: start, length: min(range.length, length - start)))
+      }
+      editorUndo.enableUndoRegistration()
+      updating = false
+      render(editor)
+    }
+
+    func requestFocus(_ editor: NSTextView) {
+      guard let request = parent.focusRequest else {
+        lastFocusRequest = nil
+        return
+      }
+      guard request != lastFocusRequest, editor.window != nil else { return }
+      DispatchQueue.main.async { [weak editor, weak self] in
+        guard let editor, let self, self.parent.focusRequest == request,
+              self.lastFocusRequest != request, let window = editor.window else { return }
+        // Only consume the request once AppKit can actually focus the editor.
+        if window.makeFirstResponder(editor) { self.lastFocusRequest = request }
+      }
+    }
 
     init(_ parent: MarkdownTextView) {
       self.parent = parent
@@ -151,6 +173,7 @@ struct MarkdownTextView: NSViewRepresentable {
 }
 
 final class ListTextView: NSTextView {
+  var onWindowAttached: (() -> Void)?
   func configurePlainTextEditing() {
     isEditable = true
     isSelectable = true
@@ -181,6 +204,7 @@ final class ListTextView: NSTextView {
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
+    if window != nil { onWindowAttached?() }
     let center = NotificationCenter.default
     for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
       center.removeObserver(self, name: name, object: nil)
