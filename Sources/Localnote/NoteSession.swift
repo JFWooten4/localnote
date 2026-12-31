@@ -27,9 +27,9 @@ final class NoteSession: ObservableObject {
     }
   }
 
-  func createNote() -> NoteID? {
+  func createNote(geometry: NoteGeometry = NoteGeometry()) -> NoteID? {
     guard isLoaded else { return nil }
-    let note = Note()
+    let note = Note(geometry: geometry)
     notes.append(note)
     save()
     return note.id

@@ -34,7 +34,7 @@ private struct WorkspaceView: View {
   @State private var selection: NoteID?
   @State private var showingSearch = false
   @State private var searchFocusRequest: UUID?
-  private let palette = NotePalette.system
+  @State private var revealRequest: UUID?
 
   var body: some View {
     VStack(spacing: 0) {
@@ -53,25 +53,22 @@ private struct WorkspaceView: View {
           }
           Divider()
         }
-        NavigationSplitView {
-          NoteBoardView(notes: session.notes, selection: $selection) {
-            selection = session.createNote()
+        NoteBoardView(
+          notes: session.notes,
+          selection: $selection,
+          revealRequest: revealRequest,
+          createNote: createNote,
+          selectNote: activateNote,
+          raiseNote: { session.moveToFront(id: $0) },
+          updateGeometry: { id, geometry in
+            session.updateNote(id: id) { $0.geometry = geometry }
           }
-          .navigationSplitViewColumnWidth(min: 140, ideal: 200)
-        } detail: {
-          if let id = selection, session.notes.contains(where: { $0.id == id }) {
-            NoteEditorView(text: Binding(
-              get: { session.notes.first(where: { $0.id == id })?.text ?? "" },
-              set: { session.updateText(id: id, text: $0) }
-            ), focusRequest: searchFocusRequest)
-            .id(id)
-            .foregroundColor(palette.foreground)
-            .background(palette.background)
-          } else {
-            Text("Select or create a note")
-              .foregroundStyle(.secondary)
-              .frame(maxWidth: .infinity, maxHeight: .infinity)
-          }
+        ) { note in
+          NoteEditorView(text: Binding(
+            get: { session.notes.first(where: { $0.id == note.id })?.text ?? "" },
+            set: { session.updateText(id: note.id, text: $0) }
+          ), focusRequest: searchFocusRequest)
+          .id(note.id)
         }
       } else {
         Text("Local notes are unavailable.")
@@ -85,10 +82,25 @@ private struct WorkspaceView: View {
     })
   }
 
+  private func createNote() {
+    let geometry = BoardGeometry.startingPosition(in: session.notes)
+    guard let id = session.createNote(geometry: geometry) else { return }
+    showingSearch = false
+    activateNote(id)
+    revealRequest = UUID()
+  }
+
+  private func activateNote(_ id: NoteID) {
+    guard session.notes.contains(where: { $0.id == id }) else { return }
+    session.moveToFront(id: id)
+    selection = id
+    searchFocusRequest = UUID()
+  }
+
   private func selectSearchResult(_ id: NoteID) {
     guard session.notes.contains(where: { $0.id == id }) else { return }
-    selection = id
     showingSearch = false
-    searchFocusRequest = UUID()
+    activateNote(id)
+    revealRequest = UUID()
   }
 }

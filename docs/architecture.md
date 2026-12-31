@@ -9,13 +9,13 @@ The Swift package is the source of truth for dependencies. Feature targets canno
 | NoteEditor | Native live Markdown editing through Binding<String> | SwiftUI, AppKit |
 | NotePalette | Injectable semantic colors | SwiftUI, AppKit |
 | NoteWindows | Window configuration protocol and native window bridge | SwiftUI, AppKit |
-| NoteBoard | Note previews, selection and creation intent | NoteCore, SwiftUI |
+| NoteBoard | Free-positioned note cards, selection, creation and geometry intents | NoteCore, SwiftUI, AppKit |
 | Localnote | Application shell, session, composition, storage location | Feature targets |
 
 ## Integration contracts
 
 - Note IDs are generated once and preserved across edits, ordering, encoding and decoding. No title, timestamp, account or synchronization metadata is required or stored.
-- The editor receives a text binding; it does not read or write files. The board takes an ordered snapshot, selection binding and creation callback. Its preview is derived from note text, never stored as a title.
+- The editor receives a text binding; it does not read or write files. The board takes an ordered snapshot, selection binding, creation, activation, raising and geometry callbacks, and a host-supplied editor for the selected card. The array order is back-to-front and drag/resize previews commit geometry only at the end of the gesture. Its preview is derived from note text, never stored as a title.
 - The session is the single in-process writer; windows share it, while each window owns its selection. Store methods are synchronous, throwing, and called serially. The JSON adapter validates identity and geometry, stages a complete versioned snapshot next to notes.json, and atomically publishes it. A valid pending snapshot is recovered at startup; corrupt or unsupported committed or pending data is kept intact and reported instead of being replaced. External edits or multiple independent writing processes are not supported yet.
 - The palette owns presentation defaults, not data. The window manager operates on a specific AppKit window provided by the hosting view.
 - No feature target should import another feature target except the documented dependencies. Add new interfaces in the owning target and compose them in the application rather than creating circular dependencies.
@@ -25,4 +25,4 @@ The Swift package is the source of truth for dependencies. Feature targets canno
 
 Editor behavior, palette design, board layout, window behavior and storage can be developed separately in their owning directories. Keep new tests with the corresponding target; the initial XCTest target covers model and persistence contracts. Coordinate changes to the package manifest, shared model, storage schema and composition root.
 
-This is a foundation, not a full sticky-note product. Deletion, board geometry, custom palettes, per-note windows, autosave performance tuning and recovery of unsaved changes after a process exit are future features. The initial implementation writes the complete snapshot synchronously for each edit, appropriate for a small collection. The UI and build should be exercised on macOS before release.
+This is a foundation, not a full sticky-note product. Deletion, custom palettes, per-note windows, autosave performance tuning and recovery of unsaved changes after a process exit are future features. The initial implementation writes the complete snapshot synchronously for each edit, appropriate for a small collection. The UI and build should be exercised on macOS before release.
