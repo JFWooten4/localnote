@@ -16,10 +16,10 @@ The Swift package is the source of truth for dependencies. Feature targets canno
 
 - Note IDs are generated once and preserved across edits, ordering, encoding and decoding. No title, timestamp, account or synchronization metadata is required or stored.
 - The editor receives a text binding; it does not read or write files. The board takes an ordered snapshot, selection binding and creation callback. Its preview is derived from note text, never stored as a title.
-- The session is the single in-process writer; windows share it, while each window owns its selection. Store methods are synchronous, throwing, and called serially. The JSON adapter validates identity and replaces the snapshot atomically. External edits or multiple independent writing processes are not supported yet.
+- The session is the single in-process writer; windows share it, while each window owns its selection. Store methods are synchronous, throwing, and called serially. The JSON adapter validates identity and geometry, stages a complete versioned snapshot next to notes.json, and atomically publishes it. A valid pending snapshot is recovered at startup; corrupt or unsupported committed or pending data is kept intact and reported instead of being replaced. External edits or multiple independent writing processes are not supported yet.
 - The palette owns presentation defaults, not data. The window manager operates on a specific AppKit window provided by the hosting view.
 - No feature target should import another feature target except the documented dependencies. Add new interfaces in the owning target and compose them in the application rather than creating circular dependencies.
-- Maintain storage compatibility; bump the snapshot version and implement migration before changing its format. A failed load must never be interpreted as an empty notebook.
+- Maintain storage compatibility; bump the snapshot version and implement migration before changing its format. Version 2 preserves a back-to-front array order, stable rainbow color identifiers, board geometry and optional independent floating-window geometry, visibility and on-top state. Version 1 notes migrate with deterministic defaults without replacing their original file until a save. A failed load must never be interpreted as an empty notebook.
 
 ## Parallel development
 

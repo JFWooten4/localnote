@@ -36,9 +36,25 @@ final class NoteSession: ObservableObject {
   }
 
   func updateText(id: NoteID, text: String) {
+    updateNote(id: id) { $0.text = text }
+  }
+
+  func updateNote(id: NoteID, _ update: (inout Note) -> Void) {
+    guard isLoaded, let index = notes.firstIndex(where: { $0.id == id }) else { return }
+    let previous = notes[index]
+    var updated = previous
+    update(&updated)
+    guard updated.id == previous.id, updated != previous else { return }
+    notes[index] = updated
+    save()
+  }
+
+  /// The final array element is the frontmost note.
+  func moveToFront(id: NoteID) {
     guard isLoaded, let index = notes.firstIndex(where: { $0.id == id }),
-      notes[index].text != text else { return }
-    notes[index].text = text
+      index != notes.count - 1 else { return }
+    let note = notes.remove(at: index)
+    notes.append(note)
     save()
   }
 
