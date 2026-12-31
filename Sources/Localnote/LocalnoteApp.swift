@@ -10,6 +10,7 @@ import NoteBoard
 @MainActor
 struct LocalnoteApp: App {
   @StateObject private var session: NoteSession
+  @NSApplicationDelegateAdaptor(NoteCreationCommands.self) private var noteCommands
   @StateObject private var floatingNotes: FloatingNotePresenter
 
   init() {
@@ -22,15 +23,20 @@ struct LocalnoteApp: App {
   }
 
   var body: some Scene {
-    WindowGroup("Localnote") {
-      WorkspaceView(session: session, floatingNotes: floatingNotes)
+    Window("Localnote", id: "board") {
+      WorkspaceView(session: session, floatingNotes: floatingNotes, noteCommands: noteCommands)
         .frame(minWidth: 480, minHeight: 280)
         .background(NoteWindowAccess(manager: StandardNoteWindowManager()))
     }
     .defaultSize(width: 720, height: 440)
     .commands {
+      NewNoteMenuCommands(commands: noteCommands)
       NoteSearchCommands()
       FloatingNoteCommands(session: session, presenter: floatingNotes)
+    }
+
+    Settings {
+      NewNoteShortcutSettings(commands: noteCommands)
     }
   }
 }
@@ -38,6 +44,8 @@ struct LocalnoteApp: App {
 private struct WorkspaceView: View {
   @ObservedObject var session: NoteSession
   let floatingNotes: FloatingNotePresenter
+  @ObservedObject var noteCommands: NoteCreationCommands
+  @Environment(\.openWindow) private var openWindow
   @State private var selection: NoteID?
   @State private var showingSearch = false
   @State private var searchFocusRequest: UUID?
@@ -113,11 +121,26 @@ private struct WorkspaceView: View {
     .onChange(of: session.notes.map(\.id)) { ids in
       if let selected = selection, !ids.contains(selected) { selection = nil }
     }
+    .onAppear {
+      let open = openWindow
+      noteCommands.openBoard = { open(id: "board") }
+      processNewNoteRequests()
+    }
+    .onChange(of: noteCommands.revision) { _ in processNewNoteRequests() }
+    .onChange(of: session.isLoaded) { loaded in
+      if loaded { processNewNoteRequests() }
+    }
     .focusedSceneValue(\.showNoteSearch, {
       guard session.isLoaded else { return }
       searchFocusRequest = nil
       showingSearch = true
     })
+  }
+
+  private func processNewNoteRequests() {
+    guard session.isLoaded else { return }
+    let count = noteCommands.drain()
+    for _ in 0..<count { createNote() }
   }
 
   private func createNote() {
