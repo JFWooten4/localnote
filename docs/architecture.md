@@ -30,3 +30,5 @@ This is a foundation, not a full sticky-note product. Deletion, per-note windows
 ## Editing lists
 
 Return continues a Markdown bullet, number, or unchecked task at the current indentation. Return on an empty item ends the list. Tab and Shift-Tab nest or unnest the current item. Click a task’s brackets, or press Control-Return while on the task line, to toggle its Markdown checkbox. The document remains plain text; undo and redo use the native editor.
+
+Board and floating editors use the same ID-based session binding and native Markdown editor. Each native editor owns its undo history; replacing its document after a change in another presentation invalidates stale undo ranges without registering a new edit. Focus requests remain pending until a native window can accept them. The workspace integration test exercises the successful lifecycle through a temporary JSON store, hosted native editors, and actual floating-window callbacks without touching a user's notes.
