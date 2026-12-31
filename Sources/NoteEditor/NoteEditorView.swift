@@ -33,7 +33,7 @@ struct MarkdownTextView: NSViewRepresentable {
     scroll.hasVerticalScroller = true
     scroll.autohidesScrollers = true
 
-    let editor = NSTextView(frame: NSRect(origin: .zero, size: scroll.contentSize))
+    let editor = ListTextView(frame: NSRect(origin: .zero, size: scroll.contentSize))
     editor.isEditable = true
     editor.isSelectable = true
     editor.isRichText = false
@@ -102,6 +102,25 @@ struct MarkdownTextView: NSViewRepresentable {
       self.parent = parent
     }
 
+    func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+      guard let editor = textView as? ListTextView, !editor.hasMarkedText(),
+            editor.selectedRanges.count == 1 else { return false }
+      let selection = editor.selectedRange()
+      let edit: MarkdownList.Edit?
+      switch selector {
+      case #selector(NSResponder.insertNewline(_:)):
+        edit = MarkdownList.newline(editor.string, selection: selection)
+      case #selector(NSResponder.insertTab(_:)):
+        edit = MarkdownList.indentation(editor.string, selection: selection, outdent: false)
+      case #selector(NSResponder.insertBacktab(_:)):
+        edit = MarkdownList.indentation(editor.string, selection: selection, outdent: true)
+      default: return false
+      }
+      guard let edit else { return false }
+      editor.apply(edit)
+      return true
+    }
+
     func textDidChange(_ notification: Notification) {
       guard !updating, let editor = notification.object as? NSTextView else { return }
       if parent.text != editor.string { parent.text = editor.string }
@@ -132,5 +151,51 @@ struct MarkdownTextView: NSViewRepresentable {
       storage.endEditing()
       editor.typingAttributes = MarkdownPresentation.baseAttributes(color: color)
     }
+  }
+}
+
+final class ListTextView: NSTextView {
+  func apply(_ edit: MarkdownList.Edit) {
+    let original = string
+    // Route every replacement through native text input for delegate, undo, and redo.
+    breakUndoCoalescing()
+    insertText(edit.text, replacementRange: edit.range)
+    if string != original { setSelectedRange(NSRange(location: edit.cursor, length: 0)) }
+    breakUndoCoalescing()
+  }
+
+  override func keyDown(with event: NSEvent) {
+    let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+      .intersection([.control, .shift, .option, .command])
+    if modifiers == .control, event.keyCode == 36, !hasMarkedText(), selectedRanges.count == 1,
+       selectedRange().length == 0,
+       let edit = MarkdownList.toggle(string, at: selectedRange().location,
+         cursor: selectedRange().location, requireMarkerHit: false) {
+      apply(edit)
+    } else {
+      super.keyDown(with: event)
+    }
+  }
+
+  override func mouseDown(with event: NSEvent) {
+    if event.clickCount == 1, !hasMarkedText(),
+       event.modifierFlags.intersection([.command, .option, .shift, .control]).isEmpty,
+       let layoutManager, let textContainer {
+      let point = convert(event.locationInWindow, from: nil)
+      let origin = textContainerOrigin
+      let local = NSPoint(x: point.x - origin.x, y: point.y - origin.y)
+      let glyph = layoutManager.glyphIndex(for: local, in: textContainer)
+      if glyph < layoutManager.numberOfGlyphs,
+         layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: textContainer).contains(local) {
+        let character = layoutManager.characterIndexForGlyph(at: glyph)
+        if let edit = MarkdownList.toggle(string, at: character,
+             cursor: selectedRange().location, requireMarkerHit: true) {
+          window?.makeFirstResponder(self)
+          apply(edit)
+          return
+        }
+      }
+    }
+    super.mouseDown(with: event)
   }
 }
