@@ -23,6 +23,10 @@ The archive script extracts the ZIP into a fresh temporary directory, validates 
 
 The offline smoke check verifies the installed binary's local storage path through the production session, not interactive GUI behavior or the remaining feature checklist. To manually test the GUI, use a separate test macOS account, open the extracted app while disconnected, create and edit a sample note, quit, relaunch, and confirm the edit remains.
 
+## Create notes
+
+Click Localnote's menu-bar icon, choose File > New Note or press Command-N while Localnote is active. Each action creates a note directly on the board, with the editor focused. The default global shortcut uses Option-Shift-Command and the ANSI N key position, including when another app is active or the board is closed. Use Localnote > Settings to record a different global shortcut, restore the default, or disable it. Global shortcuts use macOS registration rather than monitoring other applications, and require no Accessibility or Input Monitoring permission. If macOS reports a shortcut registration conflict, the previous shortcut is retained. Some system or app shortcuts may not report conflicts, so select a distinct combination. Localnote remains running when the board closes; quit Localnote to release its global shortcut and menu-bar item.
+
 ## Find in notes
 
 Choose Note > Find in Notes or press Command-F to search all notes without changing their order. Matching text is highlighted in contextual previews. Select a result (or press Return for the first result) to open and focus its note; Escape closes the search panel.

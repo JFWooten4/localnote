@@ -10,6 +10,7 @@ import NoteBoard
 @MainActor
 struct LocalnoteApp: App {
   @StateObject private var session: NoteSession
+  @NSApplicationDelegateAdaptor(NoteCreationCommands.self) private var noteCommands
 
   init() {
     let folder = URL.applicationSupportDirectory.appendingPathComponent("Localnote", isDirectory: true)
@@ -19,18 +20,27 @@ struct LocalnoteApp: App {
   }
 
   var body: some Scene {
-    WindowGroup("Localnote") {
-      WorkspaceView(session: session)
+    Window("Localnote", id: "board") {
+      WorkspaceView(session: session, noteCommands: noteCommands)
         .frame(minWidth: 480, minHeight: 280)
         .background(NoteWindowAccess(manager: StandardNoteWindowManager()))
     }
     .defaultSize(width: 720, height: 440)
-    .commands { NoteSearchCommands() }
+    .commands {
+      NewNoteMenuCommands(commands: noteCommands)
+      NoteSearchCommands()
+    }
+
+    Settings {
+      NewNoteShortcutSettings(commands: noteCommands)
+    }
   }
 }
 
 private struct WorkspaceView: View {
   @ObservedObject var session: NoteSession
+  @ObservedObject var noteCommands: NoteCreationCommands
+  @Environment(\.openWindow) private var openWindow
   @State private var selection: NoteID?
   @State private var showingSearch = false
   @State private var searchFocusRequest: UUID?
@@ -82,11 +92,23 @@ private struct WorkspaceView: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
+    .onAppear {
+      let open = openWindow
+      noteCommands.openBoard = { open(id: "board") }
+      processNewNoteRequests()
+    }
+    .onChange(of: noteCommands.revision) { _ in processNewNoteRequests() }
     .focusedSceneValue(\.showNoteSearch, {
       guard session.isLoaded else { return }
       searchFocusRequest = nil
       showingSearch = true
     })
+  }
+
+  private func processNewNoteRequests() {
+    let count = noteCommands.drain()
+    guard session.isLoaded else { return }
+    for _ in 0..<count { createNote() }
   }
 
   private func createNote() {
