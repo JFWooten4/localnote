@@ -48,9 +48,9 @@ struct MarkdownTextView: NSViewRepresentable {
     editor.isHorizontallyResizable = false
     editor.autoresizingMask = [.width]
     editor.minSize = NSSize(width: 0, height: scroll.contentSize.height)
-    editor.maxSize = NSSize(width: .greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+    editor.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
     editor.textContainer?.widthTracksTextView = true
-    editor.textContainer?.containerSize = NSSize(width: scroll.contentSize.width, height: .greatestFiniteMagnitude)
+    editor.textContainer?.containerSize = NSSize(width: scroll.contentSize.width, height: CGFloat.greatestFiniteMagnitude)
     editor.textContainerInset = NSSize(width: 4, height: 4)
     editor.setAccessibilityLabel("Note text")
     editor.string = text
