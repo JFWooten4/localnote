@@ -10,27 +10,34 @@ import NoteBoard
 @MainActor
 struct LocalnoteApp: App {
   @StateObject private var session: NoteSession
+  @StateObject private var floatingNotes: FloatingNotePresenter
 
   init() {
     let folder = URL.applicationSupportDirectory.appendingPathComponent("Localnote", isDirectory: true)
-    _session = StateObject(wrappedValue: NoteSession(
+    let session = NoteSession(
       store: JSONNoteStore(fileURL: folder.appendingPathComponent("notes.json"))
-    ))
+    )
+    _session = StateObject(wrappedValue: session)
+    _floatingNotes = StateObject(wrappedValue: FloatingNotePresenter(session: session))
   }
 
   var body: some Scene {
     WindowGroup("Localnote") {
-      WorkspaceView(session: session)
+      WorkspaceView(session: session, floatingNotes: floatingNotes)
         .frame(minWidth: 480, minHeight: 280)
         .background(NoteWindowAccess(manager: StandardNoteWindowManager()))
     }
     .defaultSize(width: 720, height: 440)
-    .commands { NoteSearchCommands() }
+    .commands {
+      NoteSearchCommands()
+      FloatingNoteCommands(session: session, presenter: floatingNotes)
+    }
   }
 }
 
 private struct WorkspaceView: View {
   @ObservedObject var session: NoteSession
+  let floatingNotes: FloatingNotePresenter
   @State private var selection: NoteID?
   @State private var showingSearch = false
   @State private var searchFocusRequest: UUID?
@@ -69,6 +76,8 @@ private struct WorkspaceView: View {
             NoteColorMenu(color: note.color) { color in
               session.updateNote(id: note.id) { $0.color = color }
             }
+            Divider()
+            FloatingNoteActions(note: note, presenter: floatingNotes)
           }
         ) { note in
           NoteEditorView(text: Binding(
