@@ -37,15 +37,7 @@ struct MarkdownTextView: NSViewRepresentable {
     scroll.autohidesScrollers = true
 
     let editor = ListTextView(frame: NSRect(origin: .zero, size: scroll.contentSize))
-    editor.isEditable = true
-    editor.isSelectable = true
-    editor.isRichText = false
-    editor.importsGraphics = false
-    editor.allowsUndo = true
-    editor.isAutomaticQuoteSubstitutionEnabled = false
-    editor.isAutomaticDashSubstitutionEnabled = false
-    editor.isAutomaticLinkDetectionEnabled = false
-    editor.isAutomaticTextReplacementEnabled = false
+    editor.configurePlainTextEditing()
     editor.drawsBackground = false
     editor.isVerticallyResizable = true
     editor.isHorizontallyResizable = false
@@ -159,6 +151,35 @@ struct MarkdownTextView: NSViewRepresentable {
 }
 
 final class ListTextView: NSTextView {
+  func configurePlainTextEditing() {
+    isEditable = true
+    isSelectable = true
+    isRichText = false
+    importsGraphics = false
+    allowsUndo = true
+    isAutomaticQuoteSubstitutionEnabled = false
+    isAutomaticDashSubstitutionEnabled = false
+    isAutomaticLinkDetectionEnabled = false
+    isAutomaticTextReplacementEnabled = false
+    isSmartInsertDeleteEnabled = false
+  }
+
+  /// Clipboard exports use the raw document, not its transient presentation attributes.
+  override var writablePasteboardTypes: [NSPasteboard.PasteboardType] {
+    super.writablePasteboardTypes.filter { $0 == .string }
+  }
+
+  /// Prefer literal Markdown when another application supplies both raw text and styled text.
+  override func preferredPasteboardType(
+    from availableTypes: [NSPasteboard.PasteboardType],
+    restrictedToTypesFrom allowedTypes: [NSPasteboard.PasteboardType]?
+  ) -> NSPasteboard.PasteboardType? {
+    if availableTypes.contains(.string), allowedTypes?.contains(.string) != false {
+      return .string
+    }
+    return super.preferredPasteboardType(from: availableTypes, restrictedToTypesFrom: allowedTypes)
+  }
+
   func apply(_ edit: MarkdownList.Edit) {
     let original = string
     // Route every replacement through native text input for delegate, undo, and redo.

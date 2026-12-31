@@ -31,6 +31,10 @@ Choose Note > Find in Notes or press Command-F to search all notes without chang
 
 New notes cycle through red, orange, yellow, green, cyan, blue, and violet. Right-click a note's drag handle or its inactive preview to select a different color, without changing the creation cycle. The editor and the rest of the card automatically use a contrasting black or white foreground. Colors persist with each note; on startup the creation cycle resumes from the saved note count.
 
+## Editing notes
+
+Use the standard macOS Edit commands to cut, copy, paste, select all, undo, and redo. Clipboard text retains the literal Markdown, including list indentation, numbering, and `[ ]` or `[x]` checkbox markers, rather than copying the editor's visual formatting. When another application supplies both styled content and plain text, Localnote prefers the plain text to preserve the original Markdown.
+
 ## Local storage
 
 Notes are saved to `~/Library/Application Support/Localnote/notes.json` as an ordered, versioned JSON snapshot. Each note has an immutable ID, text, color, board geometry, and optional floating-window state. The session saves after edits and displays storage failures with a retry action. Loading an invalid or unsupported snapshot blocks editing instead of overwriting the file. Data is not encrypted by the application; make local backups as needed.
