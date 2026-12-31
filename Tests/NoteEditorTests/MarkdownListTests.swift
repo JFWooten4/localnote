@@ -1,4 +1,6 @@
 import Foundation
+import AppKit
+import SwiftUI
 import XCTest
 @testable import NoteEditor
 
@@ -21,7 +23,7 @@ final class MarkdownListTests: XCTestCase {
       ("- [X] done", "- [X] done\n- [ ] "),
       ("- one\r\n- two", "- one\r\n- \r\n- two")
     ] {
-      let selection = source.contains("\r") ? NSRange(location: 5, length: 0) : end(source)
+      let selection = (source as NSString).range(of: "\r\n").location != NSNotFound ? NSRange(location: 5, length: 0) : end(source)
       XCTAssertEqual(try apply(MarkdownList.newline(source, selection: selection), to: source), expected)
     }
   }
@@ -54,5 +56,31 @@ final class MarkdownListTests: XCTestCase {
     XCTAssertEqual(try apply(MarkdownList.toggle(source, at: end(source).location, cursor: 0, requireMarkerHit: false), to: source),
                    "🦄\n+ [ ] item\n+ [ ] second")
     XCTAssertNil(MarkdownList.toggle(source, at: end(source).location, cursor: 0, requireMarkerHit: true))
+  }
+
+  @MainActor
+  func testNativeEditorCommandsModifyMarkdown() throws {
+    _ = NSApplication.shared
+    var model = "- [ ] task"
+    let binding = Binding<String>(get: { model }, set: { model = $0 })
+    let view = MarkdownTextView(text: binding, focusRequest: nil, colorScheme: .light)
+    let coordinator = view.makeCoordinator()
+    let editor = ListTextView(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
+    editor.isEditable = true
+    editor.isRichText = false
+    editor.string = binding.wrappedValue
+    editor.delegate = coordinator
+    editor.setSelectedRange(end(editor.string))
+    XCTAssertTrue(coordinator.textView(editor, doCommandBy: #selector(NSResponder.insertNewline(_:))))
+    XCTAssertEqual(editor.string, "- [ ] task\n- [ ] ")
+    XCTAssertEqual(binding.wrappedValue, editor.string)
+    XCTAssertTrue(coordinator.textView(editor, doCommandBy: #selector(NSResponder.insertTab(_:))))
+    XCTAssertEqual(editor.string, "- [ ] task\n  - [ ] ")
+    XCTAssertTrue(coordinator.textView(editor, doCommandBy: #selector(NSResponder.insertBacktab(_:))))
+    XCTAssertEqual(editor.string, "- [ ] task\n- [ ] ")
+    let state = try XCTUnwrap(MarkdownList.toggle(editor.string, at: 3, cursor: 4, requireMarkerHit: true))
+    editor.apply(state)
+    XCTAssertEqual(editor.string, "- [x] task\n- [ ] ")
+    XCTAssertEqual(binding.wrappedValue, editor.string)
   }
 }
