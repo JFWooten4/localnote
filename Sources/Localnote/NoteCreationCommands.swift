@@ -127,17 +127,20 @@ struct NewNoteShortcutSettings: View {
     commands.recordingWindow = window
     monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
       guard event.window === window else { return event }
-      return MainActor.assumeIsolated {
-        if event.keyCode == UInt16(kVK_Escape) {
+      let keyCode = event.keyCode
+      let shortcut = GlobalNoteShortcut(event: event)
+      // Keep the NSEvent local to AppKit's monitor callback.
+      MainActor.assumeIsolated {
+        if keyCode == UInt16(kVK_Escape) {
           stopRecording()
-        } else if let shortcut = GlobalNoteShortcut(event: event) {
+        } else if let shortcut {
           stopRecording()
           commands.setShortcut(shortcut)
         } else {
           recordingError = "Choose a key with Control or Command and at least one other modifier."
         }
-        return nil
       }
+      return nil
     }
   }
 
