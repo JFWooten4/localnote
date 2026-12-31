@@ -26,3 +26,7 @@ The Swift package is the source of truth for dependencies. Feature targets canno
 Editor behavior, palette design, board layout, window behavior and storage can be developed separately in their owning directories. Keep new tests with the corresponding target; the initial XCTest target covers model and persistence contracts. Coordinate changes to the package manifest, shared model, storage schema and composition root.
 
 This is a foundation, not a full sticky-note product. Deletion, board geometry, custom palettes, per-note windows, autosave performance tuning and recovery of unsaved changes after a process exit are future features. The initial implementation writes the complete snapshot synchronously for each edit, appropriate for a small collection. The UI and build should be exercised on macOS before release.
+
+## Editing lists
+
+Return continues a Markdown bullet, number, or unchecked task at the current indentation. Return on an empty item ends the list. Tab and Shift-Tab nest or unnest the current item. Click a task’s brackets, or press Control-Return while on the task line, to toggle its Markdown checkbox. The document remains plain text; undo and redo use the native editor.
