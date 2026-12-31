@@ -1,9 +1,10 @@
+import AppKit
 import SwiftUI
 
-/// An editor operates on text, not on storage or note identity.
+/// An editor operates on Markdown text, not on storage or note identity.
 public struct NoteEditorView: View {
   @Binding private var text: String
-  @FocusState private var focused: Bool
+  @Environment(\.colorScheme) private var colorScheme
   private let focusRequest: UUID?
 
   public init(text: Binding<String>, focusRequest: UUID? = nil) {
@@ -12,14 +13,124 @@ public struct NoteEditorView: View {
   }
 
   public var body: some View {
-    TextEditor(text: $text)
-      .font(.system(.body))
-      .scrollContentBackground(.hidden)
+    MarkdownTextView(text: $text, focusRequest: focusRequest, colorScheme: colorScheme)
       .padding(8)
-      .accessibilityLabel("Note text")
-      .focused($focused)
-      .task(id: focusRequest) {
-        if focusRequest != nil { focused = true }
+  }
+}
+
+/// The raw string is always the NSTextView's actual document. Formatting is
+/// derived from that string and never inserted into the model or undo history.
+struct MarkdownTextView: NSViewRepresentable {
+  @Binding var text: String
+  let focusRequest: UUID?
+  let colorScheme: ColorScheme
+
+  func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+  func makeNSView(context: Context) -> NSScrollView {
+    let scroll = NSScrollView()
+    scroll.drawsBackground = false
+    scroll.hasVerticalScroller = true
+    scroll.autohidesScrollers = true
+
+    let editor = NSTextView(frame: NSRect(origin: .zero, size: scroll.contentSize))
+    editor.isEditable = true
+    editor.isSelectable = true
+    editor.isRichText = false
+    editor.importsGraphics = false
+    editor.allowsUndo = true
+    editor.isAutomaticQuoteSubstitutionEnabled = false
+    editor.isAutomaticDashSubstitutionEnabled = false
+    editor.isAutomaticLinkDetectionEnabled = false
+    editor.isAutomaticTextReplacementEnabled = false
+    editor.drawsBackground = false
+    editor.isVerticallyResizable = true
+    editor.isHorizontallyResizable = false
+    editor.autoresizingMask = [.width]
+    editor.minSize = NSSize(width: 0, height: scroll.contentSize.height)
+    editor.maxSize = NSSize(width: .greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+    editor.textContainer?.widthTracksTextView = true
+    editor.textContainer?.containerSize = NSSize(width: scroll.contentSize.width, height: .greatestFiniteMagnitude)
+    editor.textContainerInset = NSSize(width: 4, height: 4)
+    editor.setAccessibilityLabel("Note text")
+    editor.string = text
+    editor.delegate = context.coordinator
+    scroll.documentView = editor
+    context.coordinator.render(editor)
+    return scroll
+  }
+
+  func updateNSView(_ scroll: NSScrollView, context: Context) {
+    guard let editor = scroll.documentView as? NSTextView else { return }
+    let coordinator = context.coordinator
+    let appearanceChanged = coordinator.parent.colorScheme != colorScheme
+    coordinator.parent = self
+    if editor.string != text && !editor.hasMarkedText() {
+      let selections = editor.selectedRanges
+      coordinator.updating = true
+      editor.string = text
+      let length = (text as NSString).length
+      editor.selectedRanges = selections.map {
+        let range = $0.rangeValue
+        let start = min(range.location, length)
+        return NSValue(range: NSRange(location: start, length: min(range.length, length - start)))
       }
+      coordinator.updating = false
+      coordinator.render(editor)
+    } else if appearanceChanged {
+      coordinator.render(editor)
+    }
+
+    if let request = focusRequest, request != coordinator.lastFocusRequest {
+      coordinator.lastFocusRequest = request
+      DispatchQueue.main.async { [weak editor, weak coordinator] in
+        guard let editor, let coordinator, coordinator.lastFocusRequest == request,
+              coordinator.parent.focusRequest == request else { return }
+        editor.window?.makeFirstResponder(editor)
+      }
+    } else if focusRequest == nil {
+      coordinator.lastFocusRequest = nil
+    }
+  }
+
+  final class Coordinator: NSObject, NSTextViewDelegate {
+    var parent: MarkdownTextView
+    var updating = false
+    var lastFocusRequest: UUID?
+
+    init(_ parent: MarkdownTextView) {
+      self.parent = parent
+    }
+
+    func textDidChange(_ notification: Notification) {
+      guard !updating, let editor = notification.object as? NSTextView else { return }
+      if parent.text != editor.string { parent.text = editor.string }
+      render(editor)
+    }
+
+    func textViewDidChangeSelection(_ notification: Notification) {
+      guard !updating, let editor = notification.object as? NSTextView else { return }
+      render(editor)
+    }
+
+    func render(_ editor: NSTextView) {
+      guard !updating, !editor.hasMarkedText(), let storage = editor.textStorage else { return }
+      updating = true
+      defer { updating = false }
+      let color = NSColor.labelColor
+      let formatted = MarkdownPresentation.attributes(for: editor.string,
+        selection: editor.selectedRanges.map(\.rangeValue), color: color)
+      // Attribute-only updates do not discard native undo/redo or selection.
+      // Explicitly disable registration during them, not during text edits.
+      let undo = editor.undoManager
+      undo?.disableUndoRegistration()
+      defer { undo?.enableUndoRegistration() }
+      storage.beginEditing()
+      formatted.enumerateAttributes(in: NSRange(location: 0, length: formatted.length)) { attributes, range, _ in
+        storage.setAttributes(attributes, range: range)
+      }
+      storage.endEditing()
+      editor.typingAttributes = MarkdownPresentation.baseAttributes(color: color)
+    }
   }
 }
