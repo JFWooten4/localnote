@@ -44,7 +44,7 @@ struct MarkdownPresentation {
   /// Only a line containing an insertion point or selected characters reveals
   /// its delimiters. An inactive line keeps the exact characters, compacting
   /// their glyphs rather than substituting or deleting the Markdown.
-  static func attributes(for markdown: String, selection: [NSRange], color: NSColor) -> NSAttributedString {
+  static func attributes(for markdown: String, selection: [NSRange], color: NSColor, highContrast: Bool = false) -> NSAttributedString {
     let source = markdown as NSString
     let output = NSMutableAttributedString(string: markdown, attributes: baseAttributes(color: color))
     let whole = NSRange(location: 0, length: source.length)
@@ -111,7 +111,7 @@ struct MarkdownPresentation {
           output.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: content)
         }
         if span.style.contains(.link) {
-          output.addAttributes([.foregroundColor: NSColor.linkColor,
+          output.addAttributes([.foregroundColor: highContrast ? color : NSColor.linkColor,
                                 .underlineStyle: NSUnderlineStyle.single.rawValue], range: content)
         }
       }
@@ -121,7 +121,7 @@ struct MarkdownPresentation {
           let range = NSRange(location: start + marker.location, length: marker.length)
           output.setAttributes([
             .font: NSFont.systemFont(ofSize: active ? NSFont.systemFontSize : 0.1),
-            .foregroundColor: active ? color.withAlphaComponent(0.65) : NSColor.clear
+            .foregroundColor: active ? (highContrast ? color : color.withAlphaComponent(0.65)) : NSColor.clear
           ], range: range)
         }
       }

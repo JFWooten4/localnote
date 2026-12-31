@@ -17,13 +17,14 @@ let package = Package(
     .target(name: "NoteCore"),
     .target(name: "NotePersistence", dependencies: ["NoteCore"]),
     .target(name: "NoteEditor"),
-    .target(name: "NotePalette"),
+    .target(name: "NotePalette", dependencies: ["NoteCore"]),
     .target(name: "NoteWindows"),
     .target(name: "NoteBoard", dependencies: ["NoteCore"]),
     .executableTarget(name: "Localnote", dependencies: [
       "NoteCore", "NotePersistence", "NoteEditor", "NotePalette", "NoteWindows", "NoteBoard"
     ]),
     .testTarget(name: "NoteCoreTests", dependencies: ["NoteCore", "NotePersistence"]),
-    .testTarget(name: "NoteEditorTests", dependencies: ["NoteEditor"])
+    .testTarget(name: "NoteEditorTests", dependencies: ["NoteEditor"]),
+    .testTarget(name: "NotePaletteTests", dependencies: ["NotePalette", "NoteCore"])
   ]
 )

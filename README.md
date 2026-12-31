@@ -27,9 +27,13 @@ The offline smoke check verifies the installed binary's local storage path throu
 
 Choose Note > Find in Notes or press Command-F to search all notes without changing their order. Matching text is highlighted in contextual previews. Select a result (or press Return for the first result) to open and focus its note; Escape closes the search panel.
 
+## Rainbow notes
+
+New notes cycle through red, orange, yellow, green, cyan, blue, and violet. Right-click a note's drag handle or its inactive preview to select a different color, without changing the creation cycle. The editor and the rest of the card automatically use a contrasting black or white foreground. Colors persist with each note; on startup the creation cycle resumes from the saved note count.
+
 ## Local storage
 
-Notes are saved to `~/Library/Application Support/Localnote/notes.json` as an ordered, versioned JSON snapshot. Each note has only an immutable ID and text. The session saves after edits and displays storage failures with a retry action. Loading an invalid or unsupported snapshot blocks editing instead of overwriting the file. Data is not encrypted by the application; make local backups as needed.
+Notes are saved to `~/Library/Application Support/Localnote/notes.json` as an ordered, versioned JSON snapshot. Each note has an immutable ID, text, color, board geometry, and optional floating-window state. The session saves after edits and displays storage failures with a retry action. Loading an invalid or unsupported snapshot blocks editing instead of overwriting the file. Data is not encrypted by the application; make local backups as needed.
 
 ## Development
 

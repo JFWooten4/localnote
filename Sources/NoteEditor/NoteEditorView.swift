@@ -6,14 +6,16 @@ public struct NoteEditorView: View {
   @Binding private var text: String
   @Environment(\.colorScheme) private var colorScheme
   private let focusRequest: UUID?
+  private let textColor: NSColor?
 
-  public init(text: Binding<String>, focusRequest: UUID? = nil) {
+  public init(text: Binding<String>, focusRequest: UUID? = nil, textColor: NSColor? = nil) {
     _text = text
     self.focusRequest = focusRequest
+    self.textColor = textColor
   }
 
   public var body: some View {
-    MarkdownTextView(text: $text, focusRequest: focusRequest, colorScheme: colorScheme)
+    MarkdownTextView(text: $text, focusRequest: focusRequest, colorScheme: colorScheme, textColor: textColor)
       .padding(8)
   }
 }
@@ -24,6 +26,7 @@ struct MarkdownTextView: NSViewRepresentable {
   @Binding var text: String
   let focusRequest: UUID?
   let colorScheme: ColorScheme
+  var textColor: NSColor? = nil
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -63,7 +66,7 @@ struct MarkdownTextView: NSViewRepresentable {
   func updateNSView(_ scroll: NSScrollView, context: Context) {
     guard let editor = scroll.documentView as? NSTextView else { return }
     let coordinator = context.coordinator
-    let appearanceChanged = coordinator.parent.colorScheme != colorScheme
+    let appearanceChanged = coordinator.parent.colorScheme != colorScheme || coordinator.parent.textColor != textColor
     coordinator.parent = self
     if editor.string != text && !editor.hasMarkedText() {
       let selections = editor.selectedRanges
@@ -136,9 +139,10 @@ struct MarkdownTextView: NSViewRepresentable {
       guard !updating, !editor.hasMarkedText(), let storage = editor.textStorage else { return }
       updating = true
       defer { updating = false }
-      let color = NSColor.labelColor
+      let color = parent.textColor ?? NSColor.labelColor
+      editor.insertionPointColor = color
       let formatted = MarkdownPresentation.attributes(for: editor.string,
-        selection: editor.selectedRanges.map(\.rangeValue), color: color)
+        selection: editor.selectedRanges.map(\.rangeValue), color: color, highContrast: parent.textColor != nil)
       // Attribute-only updates do not discard native undo/redo or selection.
       // Explicitly disable registration during them, not during text edits.
       let undo = editor.undoManager

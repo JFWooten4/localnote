@@ -70,6 +70,32 @@ final class MarkdownPresentationTests: XCTestCase {
   }
 
   @MainActor
+  func testExplicitContrastColorsReachNativeEditorAndMarkdown() {
+    var model = "**text** [link](https://example.com)"
+    let binding = Binding(get: { model }, set: { model = $0 })
+    let coordinator = MarkdownTextView.Coordinator(
+      MarkdownTextView(text: binding, focusRequest: nil, colorScheme: .light, textColor: .white))
+    let editor = NSTextView()
+    editor.string = model
+    editor.setSelectedRange(NSRange(location: 2, length: 0))
+    for foreground in [NSColor.white, NSColor.black] {
+      coordinator.parent.textColor = foreground
+      coordinator.render(editor)
+      XCTAssertEqual(editor.insertionPointColor, foreground)
+      for fragment in ["**", "text", "link"] {
+        let position = (model as NSString).range(of: fragment).location
+        XCTAssertEqual(editor.textStorage?.attribute(.foregroundColor, at: position,
+          effectiveRange: nil) as? NSColor, foreground)
+      }
+      let link = (model as NSString).range(of: "link").location
+      XCTAssertEqual(editor.textStorage?.attribute(.underlineStyle, at: link,
+        effectiveRange: nil) as? Int, NSUnderlineStyle.single.rawValue)
+      XCTAssertEqual(editor.typingAttributes[.foregroundColor] as? NSColor, foreground)
+      XCTAssertEqual(editor.string, model)
+    }
+  }
+
+  @MainActor
   func testNativeStorageSelectionAndBindingUseOriginalMarkdown() {
     var model = "**Hello** 🦄"
     let binding = Binding(get: { model }, set: { model = $0 })

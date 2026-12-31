@@ -33,10 +33,31 @@ enum LocalnoteEntry {
           session.notes.first?.text == text, restored.notes == session.notes else {
       throw VerificationError.restore
     }
-    print("Localnote standalone create, edit, save, and restore passed.")
+    // Exercise the production create and recolor paths with a reordered board.
+    for color in NoteColor.allCases.dropFirst() {
+      guard let created = restored.createNote(),
+            restored.notes.last?.id == created,
+            restored.notes.last?.color == color else {
+        throw VerificationError.color
+      }
+    }
+    restored.moveToFront(id: id)
+    restored.updateNote(id: id) { $0.color = .cyan }
+    guard let wrapped = restored.createNote(), restored.notes.last?.id == wrapped,
+          restored.notes.last?.color == .red,
+          NoteSession(store: store).notes == restored.notes,
+          restored.notes.first(where: { $0.id == id })?.color == .cyan else {
+      throw VerificationError.color
+    }
+    let resumed = NoteSession(store: store)
+    guard let next = resumed.createNote(),
+          resumed.notes.last?.id == next, resumed.notes.last?.color == .orange else {
+      throw VerificationError.color
+    }
+    print("Localnote standalone create, edit, save, restore, and rainbow color cycle passed.")
   }
 
   private enum VerificationError: Error {
-    case create, restore
+    case create, restore, color
   }
 }
