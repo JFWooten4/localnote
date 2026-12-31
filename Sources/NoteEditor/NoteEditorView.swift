@@ -37,15 +37,7 @@ struct MarkdownTextView: NSViewRepresentable {
     scroll.autohidesScrollers = true
 
     let editor = ListTextView(frame: NSRect(origin: .zero, size: scroll.contentSize))
-    editor.isEditable = true
-    editor.isSelectable = true
-    editor.isRichText = false
-    editor.importsGraphics = false
-    editor.allowsUndo = true
-    editor.isAutomaticQuoteSubstitutionEnabled = false
-    editor.isAutomaticDashSubstitutionEnabled = false
-    editor.isAutomaticLinkDetectionEnabled = false
-    editor.isAutomaticTextReplacementEnabled = false
+    editor.configurePlainTextEditing()
     editor.drawsBackground = false
     editor.isVerticallyResizable = true
     editor.isHorizontallyResizable = false
@@ -159,6 +151,63 @@ struct MarkdownTextView: NSViewRepresentable {
 }
 
 final class ListTextView: NSTextView {
+  func configurePlainTextEditing() {
+    isEditable = true
+    isSelectable = true
+    isRichText = false
+    importsGraphics = false
+    allowsUndo = true
+    isAutomaticQuoteSubstitutionEnabled = false
+    isAutomaticDashSubstitutionEnabled = false
+    isAutomaticLinkDetectionEnabled = false
+    isAutomaticTextReplacementEnabled = false
+    smartInsertDeleteEnabled = false
+  }
+
+  /// Clipboard exports use the raw document, not its transient presentation attributes.
+  override var writablePasteboardTypes: [NSPasteboard.PasteboardType] {
+    selectedRanges.contains { $0.rangeValue.length > 0 } ? [.string] : []
+  }
+
+  override func writeSelection(to pboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
+    guard type == .string else { return false }
+    let source = string as NSString
+    let parts = selectedRanges.map(\.rangeValue).filter { $0.length > 0 }.map {
+      source.substring(with: $0)
+    }
+    guard !parts.isEmpty else { return false }
+    return pboard.setString(parts.joined(separator: "\n"), forType: .string)
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    let center = NotificationCenter.default
+    for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+      center.removeObserver(self, name: name, object: nil)
+      if window != nil {
+        center.addObserver(self, selector: #selector(undoOrRedoDidChange(_:)), name: name, object: nil)
+      }
+    }
+  }
+
+  @objc private func undoOrRedoDidChange(_ notification: Notification) {
+    guard let manager = notification.object as? UndoManager, manager === undoManager else { return }
+    // AppKit can restore the native string without calling textDidChange on undo.
+    // Reconcile the production binding after the operation, without replacing text.
+    delegate?.textDidChange?(Notification(name: NSText.didChangeNotification, object: self))
+  }
+
+  /// Prefer literal Markdown when another application supplies both raw text and styled text.
+  override func preferredPasteboardType(
+    from availableTypes: [NSPasteboard.PasteboardType],
+    restrictedToTypesFrom allowedTypes: [NSPasteboard.PasteboardType]?
+  ) -> NSPasteboard.PasteboardType? {
+    if availableTypes.contains(.string), allowedTypes?.contains(.string) != false {
+      return .string
+    }
+    return super.preferredPasteboardType(from: availableTypes, restrictedToTypesFrom: allowedTypes)
+  }
+
   func apply(_ edit: MarkdownList.Edit) {
     let original = string
     // Route every replacement through native text input for delegate, undo, and redo.
