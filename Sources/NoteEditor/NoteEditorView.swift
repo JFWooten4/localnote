@@ -161,7 +161,7 @@ final class ListTextView: NSTextView {
     isAutomaticDashSubstitutionEnabled = false
     isAutomaticLinkDetectionEnabled = false
     isAutomaticTextReplacementEnabled = false
-    isSmartInsertDeleteEnabled = false
+    smartInsertDeleteEnabled = false
   }
 
   /// Clipboard exports use the raw document, not its transient presentation attributes.
