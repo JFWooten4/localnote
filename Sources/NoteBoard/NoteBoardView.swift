@@ -65,14 +65,8 @@ public struct NoteBoardView<Editor: View>: View {
               }
             }
             .frame(
-              width: max(viewport.size.width, CGFloat(notes.map {
-                let frame = BoardGeometry.visible($0.geometry)
-                return frame.x + frame.width + 64
-              }.max() ?? 0)),
-              height: max(viewport.size.height, CGFloat(notes.map {
-                let frame = BoardGeometry.visible($0.geometry)
-                return frame.y + frame.height + 64
-              }.max() ?? 0)),
+              width: max(viewport.size.width, extent.width),
+              height: max(viewport.size.height, extent.height),
               alignment: .topLeading
             )
             .coordinateSpace(name: "noteBoard")
@@ -83,6 +77,17 @@ public struct NoteBoardView<Editor: View>: View {
         }
       }
     }
+  }
+
+  private var extent: CGSize {
+    var width: Double = 0
+    var height: Double = 0
+    for note in notes {
+      let frame = BoardGeometry.visible(note.geometry)
+      width = max(width, frame.x + frame.width + 64)
+      height = max(height, frame.y + frame.height + 64)
+    }
+    return CGSize(width: CGFloat(width), height: CGFloat(height))
   }
 }
 
