@@ -29,7 +29,8 @@ enum LocalnoteEntry {
     session.updateText(id: id, text: text)
     let restored = NoteSession(store: store)
     guard session.problem == nil, restored.isLoaded, restored.problem == nil,
-          restored.notes == [Note(id: id, text: text)] else {
+          session.notes.count == 1, session.notes.first?.id == id,
+          session.notes.first?.text == text, restored.notes == session.notes else {
       throw VerificationError.restore
     }
     print("Localnote standalone create, edit, save, and restore passed.")
