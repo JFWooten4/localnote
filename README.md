@@ -35,6 +35,10 @@ Choose Note > Find in Notes or press Command-F to search all notes without chang
 
 New notes cycle through red, orange, yellow, green, cyan, blue, and violet. Right-click a note's drag handle or its inactive preview to select a different color, without changing the creation cycle. The editor and the rest of the card automatically use a contrasting black or white foreground. Colors persist with each note; on startup the creation cycle resumes from the saved note count.
 
+## Floating notes
+
+Right-click a note’s drag handle or inactive preview and choose Open Floating Note to edit it in its own movable, resizable macOS window. Choose Always on Top in the context menu or use the floating window’s pin button. Closing the floating window hides it without deleting the note. Use Floating Notes in the application menu to reopen individual notes, restore hidden notes, or hide all floating windows. The same Markdown text and rainbow color are shared with the board. Window positions, sizes, visibility, and pin states persist independently of the board; a window on a disconnected display is recovered onto an available screen.
+
 ## Local storage
 
 Notes are saved to `~/Library/Application Support/Localnote/notes.json` as an ordered, versioned JSON snapshot. Each note has an immutable ID, text, color, board geometry, and optional floating-window state. The session saves after edits and displays storage failures with a retry action. Loading an invalid or unsupported snapshot blocks editing instead of overwriting the file. Data is not encrypted by the application; make local backups as needed.
