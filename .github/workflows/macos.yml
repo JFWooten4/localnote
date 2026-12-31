@@ -3,6 +3,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -20,14 +22,30 @@ jobs:
         run: swift test
       - name: Build application
         run: bash scripts/build-app.sh
-      - name: Verify and archive application
-        run: |
-          test -x dist/Localnote.app/Contents/MacOS/Localnote
-          plutil -lint dist/Localnote.app/Contents/Info.plist
-          codesign --verify --strict dist/Localnote.app
-          ditto -c -k --keepParent dist/Localnote.app dist/Localnote.zip
+      - name: Verify and archive application offline
+        run: bash scripts/archive-app.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Localnote-macOS
-          path: dist/Localnote.zip
+          path: |
+            dist/Localnote-macOS-*.zip
+            dist/Localnote-macOS-*.zip.sha256
           if-no-files-found: error
+
+  release-assets:
+    if: github.event_name == 'release'
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Localnote-macOS
+          path: dist
+      - name: Attach verified archive and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" dist/Localnote-macOS-*.zip dist/Localnote-macOS-*.zip.sha256

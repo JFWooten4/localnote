@@ -13,7 +13,7 @@ final class NoteTests: XCTestCase {
     XCTAssertEqual(note.id, id)
     let data = try JSONEncoder().encode(note)
     let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-    XCTAssertEqual(Set(json.keys), Set(["id", "text"]))
+    XCTAssertEqual(Set(json.keys), Set(["id", "text", "color", "geometry"]))
     XCTAssertEqual(try JSONDecoder().decode(Note.self, from: data), note)
   }
 
@@ -39,9 +39,9 @@ final class NoteTests: XCTestCase {
     let store = JSONNoteStore(fileURL: url)
     try Data("invalid".utf8).write(to: url)
     XCTAssertThrowsError(try store.load())
-    try Data(#"{"version":2,"notes":[]}"#.utf8).write(to: url)
+    try Data(#"{"version":3,"notes":[]}"#.utf8).write(to: url)
     XCTAssertThrowsError(try store.load()) {
-      XCTAssertEqual($0 as? NoteStoreError, .unsupportedVersion(2))
+      XCTAssertEqual($0 as? NoteStoreError, .unsupportedVersion(3))
     }
   }
 }

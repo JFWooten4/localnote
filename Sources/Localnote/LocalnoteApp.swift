@@ -7,7 +7,6 @@ import NotePalette
 import NoteWindows
 import NoteBoard
 
-@main
 @MainActor
 struct LocalnoteApp: App {
   @StateObject private var session: NoteSession
