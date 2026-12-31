@@ -18,7 +18,7 @@ let package = Package(
     .target(name: "NotePersistence", dependencies: ["NoteCore"]),
     .target(name: "NoteEditor"),
     .target(name: "NotePalette", dependencies: ["NoteCore"]),
-    .target(name: "NoteWindows"),
+    .target(name: "NoteWindows", dependencies: ["NoteCore"]),
     .target(name: "NoteBoard", dependencies: ["NoteCore"]),
     .executableTarget(name: "Localnote", dependencies: [
       "NoteCore", "NotePersistence", "NoteEditor", "NotePalette", "NoteWindows", "NoteBoard"
@@ -26,6 +26,7 @@ let package = Package(
     .testTarget(name: "NoteCoreTests", dependencies: ["NoteCore", "NotePersistence"]),
     .testTarget(name: "NoteEditorTests", dependencies: ["NoteEditor"]),
     .testTarget(name: "NoteSessionTests", dependencies: ["Localnote", "NoteCore", "NotePersistence"]),
-    .testTarget(name: "NotePaletteTests", dependencies: ["NotePalette", "NoteCore"])
+    .testTarget(name: "NotePaletteTests", dependencies: ["NotePalette", "NoteCore"]),
+    .testTarget(name: "NoteWindowsTests", dependencies: ["NoteWindows", "NoteCore"])
   ]
 )
