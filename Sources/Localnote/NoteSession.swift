@@ -10,6 +10,7 @@ final class NoteSession: ObservableObject {
   @Published private(set) var problem: String?
   @Published private(set) var isLoaded = false
   private let store: any NoteStore
+  private var colorCycle = NoteColorCycle()
 
   init(store: any NoteStore) {
     self.store = store
@@ -20,6 +21,7 @@ final class NoteSession: ObservableObject {
     guard !isLoaded else { return }
     do {
       notes = try store.load()
+      colorCycle = NoteColorCycle(noteCount: notes.count)
       isLoaded = true
       problem = nil
     } catch {
@@ -29,7 +31,7 @@ final class NoteSession: ObservableObject {
 
   func createNote(geometry: NoteGeometry = NoteGeometry()) -> NoteID? {
     guard isLoaded else { return nil }
-    let note = Note(geometry: geometry)
+    let note = Note(color: colorCycle.next(), geometry: geometry)
     notes.append(note)
     save()
     return note.id

@@ -4,7 +4,7 @@ import NoteCore
 
 /// The host owns persistence and supplies the existing editor for the selected
 /// note. The board renders its ordered snapshot without arranging other notes.
-public struct NoteBoardView<Editor: View>: View {
+public struct NoteBoardView<Editor: View, ContextActions: View>: View {
   private let notes: [Note]
   @Binding private var selection: NoteID?
   private let revealRequest: UUID?
@@ -12,6 +12,9 @@ public struct NoteBoardView<Editor: View>: View {
   private let selectNote: (NoteID) -> Void
   private let raiseNote: (NoteID) -> Void
   private let updateGeometry: (NoteID, NoteGeometry) -> Void
+  private let background: (Note) -> Color
+  private let foreground: (Note) -> Color
+  private let contextActions: (Note) -> ContextActions
   private let editor: (Note) -> Editor
 
   public init(
@@ -22,6 +25,9 @@ public struct NoteBoardView<Editor: View>: View {
     selectNote: @escaping (NoteID) -> Void,
     raiseNote: @escaping (NoteID) -> Void,
     updateGeometry: @escaping (NoteID, NoteGeometry) -> Void,
+    background: @escaping (Note) -> Color,
+    foreground: @escaping (Note) -> Color,
+    @ViewBuilder contextActions: @escaping (Note) -> ContextActions,
     @ViewBuilder editor: @escaping (Note) -> Editor
   ) {
     self.notes = notes
@@ -31,6 +37,9 @@ public struct NoteBoardView<Editor: View>: View {
     self.selectNote = selectNote
     self.raiseNote = raiseNote
     self.updateGeometry = updateGeometry
+    self.background = background
+    self.foreground = foreground
+    self.contextActions = contextActions
     self.editor = editor
   }
 
@@ -59,6 +68,9 @@ public struct NoteBoardView<Editor: View>: View {
                   activate: { selectNote(note.id) },
                   raise: { raiseNote(note.id) },
                   updateGeometry: { updateGeometry(note.id, $0) },
+                  background: background(note),
+                  foreground: foreground(note),
+                  contextActions: { contextActions(note) },
                   editor: { editor(note) }
                 )
                 .zIndex(Double(index))
@@ -91,12 +103,15 @@ public struct NoteBoardView<Editor: View>: View {
   }
 }
 
-private struct BoardCard<Editor: View>: View {
+private struct BoardCard<Editor: View, ContextActions: View>: View {
   let note: Note
   let selected: Bool
   let activate: () -> Void
   let raise: () -> Void
   let updateGeometry: (NoteGeometry) -> Void
+  let background: Color
+  let foreground: Color
+  @ViewBuilder let contextActions: () -> ContextActions
   @ViewBuilder let editor: () -> Editor
   @GestureState private var moveTranslation: CGSize = .zero
   @GestureState private var resizeTranslation: CGSize = .zero
@@ -118,7 +133,8 @@ private struct BoardCard<Editor: View>: View {
       .contentShape(Rectangle())
       .gesture(moveGesture)
       .onTapGesture(perform: activate)
-      .help("Drag to move")
+      .help("Drag to move; right-click to change color")
+      .contextMenu { contextActions() }
       .accessibilityLabel("Move note")
       .accessibilityAddTraits(.isButton)
       .accessibilityAction { activate() }
@@ -139,6 +155,7 @@ private struct BoardCard<Editor: View>: View {
           }
           .buttonStyle(.plain)
           .accessibilityHint("Edit this note")
+          .contextMenu { contextActions() }
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -159,12 +176,12 @@ private struct BoardCard<Editor: View>: View {
       }
     }
     .frame(width: CGFloat(geometry.width), height: CGFloat(geometry.height))
-    .background(Color(nsColor: .textBackgroundColor))
-    .foregroundStyle(Color(nsColor: .labelColor))
+    .background(background)
+    .foregroundStyle(foreground)
     .clipShape(RoundedRectangle(cornerRadius: 5))
     .overlay {
       RoundedRectangle(cornerRadius: 5)
-        .strokeBorder(Color.primary.opacity(selected ? 0.35 : 0.14), lineWidth: 1)
+        .strokeBorder(foreground.opacity(selected ? 0.60 : 0.18), lineWidth: 1)
         .allowsHitTesting(false)
     }
     .shadow(color: .black.opacity(0.14), radius: 4, y: 2)

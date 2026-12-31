@@ -62,12 +62,19 @@ private struct WorkspaceView: View {
           raiseNote: { session.moveToFront(id: $0) },
           updateGeometry: { id, geometry in
             session.updateNote(id: id) { $0.geometry = geometry }
+          },
+          background: { NotePalette.rainbow($0.color).background },
+          foreground: { NotePalette.rainbow($0.color).foreground },
+          contextActions: { note in
+            NoteColorMenu(color: note.color) { color in
+              session.updateNote(id: note.id) { $0.color = color }
+            }
           }
         ) { note in
           NoteEditorView(text: Binding(
             get: { session.notes.first(where: { $0.id == note.id })?.text ?? "" },
             set: { session.updateText(id: note.id, text: $0) }
-          ), focusRequest: searchFocusRequest)
+          ), focusRequest: searchFocusRequest, textColor: NotePalette.rainbowForeground(note.color))
           .id(note.id)
         }
       } else {
