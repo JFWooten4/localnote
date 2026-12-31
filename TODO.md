@@ -11,4 +11,4 @@
 - [ ] Polish Localnote's appearance with edge-to-edge rainbow-colored notes, restrained window controls, subtle shadows, compact spacing, native typography and accessible keyboard navigation. Remove all unnecessary interface chrome.
 - [ ] Optimize Localnote for instant startup, responsive typing, low idle CPU usage, minimal memory consumption and efficient persistence, including with hundreds of notes.
 - [ ] Add comprehensive regression tests for Markdown editing, list continuation, checkbox toggling, automatic saving, window restoration, color assignment, undo, keyboard shortcuts and interrupted-write recovery.
-- [ ] Create a distributable macOS application bundle, document installation and development, configure release artifacts, and verify that Localnote works independently of a development environment or internet connection.
+- [x] Create a distributable macOS application bundle, document installation and development, configure release artifacts, and verify that Localnote works independently of a development environment or internet connection.
