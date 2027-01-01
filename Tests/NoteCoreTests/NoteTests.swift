@@ -39,9 +39,9 @@ final class NoteTests: XCTestCase {
     let store = JSONNoteStore(fileURL: url)
     try Data("invalid".utf8).write(to: url)
     XCTAssertThrowsError(try store.load())
-    try Data(#"{"version":4,"notes":[]}"#.utf8).write(to: url)
+    try Data(#"{"version":5,"notes":[]}"#.utf8).write(to: url)
     XCTAssertThrowsError(try store.load()) {
-      XCTAssertEqual($0 as? NoteStoreError, .unsupportedVersion(4))
+      XCTAssertEqual($0 as? NoteStoreError, .unsupportedVersion(5))
     }
   }
 }
