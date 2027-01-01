@@ -5,8 +5,11 @@ import NoteCore
 
 /// A complete, ordered snapshot. The caller serializes access to a store.
 public protocol NoteStore {
+  var hasPendingEdits: Bool { get }
   func loadRecoverySnapshot() throws -> NoteRecoverySnapshot
   func saveRecoverySnapshot(_ snapshot: NoteRecoverySnapshot) throws
+  /// Persist one note change; membership, order, and recovery slot must remain unchanged.
+  /// Return true if a checkpoint is pending.
   func saveChange(_ note: Note, in snapshot: NoteRecoverySnapshot) throws -> Bool
 }
 
@@ -48,6 +51,7 @@ public struct NoteRecoverySnapshot: Codable, Equatable, Sendable {
 }
 
 public extension NoteStore {
+  var hasPendingEdits: Bool { false }
   func saveChange(_ note: Note, in snapshot: NoteRecoverySnapshot) throws -> Bool {
     try saveRecoverySnapshot(snapshot)
     return false
@@ -150,7 +154,7 @@ public final class JSONNoteStore: NoteStore {
 
   private struct Cache {
     let digest: String
-    let ids: Set<NoteID>
+    let ids: [NoteID]
     let slot: DeletedNote?
     let baseStamp: Stamp
     var journal: Journal?
@@ -158,6 +162,7 @@ public final class JSONNoteStore: NoteStore {
   }
 
   private var cache: Cache?
+  public private(set) var hasPendingEdits = false
 
   private func missing(_ error: NSError) -> Bool {
     error.domain == NSCocoaErrorDomain &&
@@ -247,7 +252,7 @@ public final class JSONNoteStore: NoteStore {
             try stamp(pendingURL) == nil else { return }
       let journalStamp = try stamp(editsURL)
       guard (journal == nil) == (journalStamp == nil) else { return }
-      cache = Cache(digest: record.digest, ids: Set(record.snapshot.notes.map(\.id)),
+      cache = Cache(digest: record.digest, ids: record.snapshot.notes.map(\.id),
         slot: record.snapshot.recentlyDeleted, baseStamp: baseStamp, journal: journal,
         journalStamp: journalStamp)
     } catch { return }
@@ -256,6 +261,7 @@ public final class JSONNoteStore: NoteStore {
   public func loadRecoverySnapshot() throws -> NoteRecoverySnapshot {
     cache = nil
     let current = try state()
+    hasPendingEdits = current.journal != nil
     if current.hasPending { try publishPending() }
     if current.staleJournal { try? FileManager.default.removeItem(at: editsURL) }
     if let record = current.record { remember(record, journal: current.journal) }
@@ -285,13 +291,15 @@ public final class JSONNoteStore: NoteStore {
     try bytes.write(to: pendingURL, options: .atomic)
     do { try publishPending() } catch { throw PendingNotePublication(underlying: error) }
     if current.journal != nil { try? FileManager.default.removeItem(at: editsURL) }
+    hasPendingEdits = false
     remember(Record(snapshot: snapshot, version: 4, digest: fingerprint), journal: nil)
   }
 
   public func saveChange(_ note: Note, in snapshot: NoteRecoverySnapshot) throws -> Bool {
     try NoteCollection.validate([note])
-    guard var known = cache, known.ids.count == snapshot.notes.count,
-          known.ids.contains(note.id), known.slot == snapshot.recentlyDeleted,
+    guard var known = cache, known.ids == snapshot.notes.map(\.id),
+          snapshot.notes.first(where: { $0.id == note.id }) == note,
+          known.slot == snapshot.recentlyDeleted,
           try stamp(fileURL) == known.baseStamp, try stamp(pendingURL) == nil,
           try stamp(editsURL) == known.journalStamp else {
       // On changes to files, validate all data rather than trusting cached metadata.
@@ -311,6 +319,7 @@ public final class JSONNoteStore: NoteStore {
       return false
     }
     try bytes.write(to: editsURL, options: .atomic)
+    hasPendingEdits = true
     known.journal = journal
     known.journalStamp = try stamp(editsURL)
     if known.journalStamp != nil { cache = known }

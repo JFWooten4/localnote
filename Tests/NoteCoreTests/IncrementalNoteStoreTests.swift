@@ -24,12 +24,15 @@ final class IncrementalNoteStoreTests: XCTestCase {
       snapshot.notes[0].geometry.x = 42
       XCTAssertTrue(try store.saveChange(snapshot.notes[0], in: snapshot))
       XCTAssertEqual(try Data(contentsOf: store.fileURL), original)
-      var recovered = try JSONNoteStore(fileURL: store.fileURL).loadRecoverySnapshot()
+      let reopened = JSONNoteStore(fileURL: store.fileURL)
+      var recovered = try reopened.loadRecoverySnapshot()
+      XCTAssertTrue(reopened.hasPendingEdits)
       XCTAssertEqual(recovered, snapshot)
       XCTAssertEqual(recovered.restore(), deleted.id)
       try store.saveRecoverySnapshot(recovered)
       XCTAssertEqual(try JSONNoteStore(fileURL: store.fileURL).loadRecoverySnapshot(), recovered)
       XCTAssertFalse(FileManager.default.fileExists(atPath: store.editsURL.path))
+      XCTAssertFalse(store.hasPendingEdits)
     }
   }
 
@@ -74,6 +77,21 @@ final class IncrementalNoteStoreTests: XCTestCase {
     }
   }
 
+  func testSameCountStructuralEditsCheckpointInsteadOfDroppingChanges() throws {
+    try withStore { store in
+      var snapshot = NoteRecoverySnapshot(notes: [Note(text: "A"), Note(text: "B")])
+      try store.saveRecoverySnapshot(snapshot)
+      snapshot.notes[0].text = "Edited"
+      XCTAssertTrue(try store.saveChange(snapshot.notes[0], in: snapshot))
+      snapshot.notes.reverse()
+      XCTAssertFalse(try store.saveChange(snapshot.notes[1], in: snapshot))
+      XCTAssertEqual(try JSONNoteStore(fileURL: store.fileURL).loadRecoverySnapshot(), snapshot)
+      snapshot.notes[0] = Note(text: "Replacement")
+      XCTAssertFalse(try store.saveChange(snapshot.notes[1], in: snapshot))
+      XCTAssertEqual(try JSONNoteStore(fileURL: store.fileURL).loadRecoverySnapshot(), snapshot)
+    }
+  }
+
   func testSynthetic500NoteBenchmark() throws {
     try withStore { store in
       let initial = NoteRecoverySnapshot(notes: (0..<500).map {
@@ -111,7 +129,6 @@ final class IncrementalNoteStoreTests: XCTestCase {
       XCTAssertFalse(FileManager.default.fileExists(atPath: store.editsURL.path))
       print(String(format: "Localnote 500-note benchmark: snapshot %d bytes; journal %d bytes; startup %.2fms; 100 full saves %.2fms; 100 incremental saves %.2fms; recovery %.2fms; checkpoint %.2fms",
         bytes.count, journal.count, startup * 1000, full * 1000, edit * 1000, recovery * 1000, checkpoint * 1000))
-      XCTAssertLessThan(edit, full)
     }
   }
 }

@@ -30,6 +30,8 @@ final class NoteSession: ObservableObject {
       recentlyDeleted = snapshot.recentlyDeleted
       isLoaded = true
       problem = nil
+      needsCheckpoint = store.hasPendingEdits
+      scheduleCheckpoint()
     } catch {
       problem = "Could not open local notes: \(error.localizedDescription)"
     }
