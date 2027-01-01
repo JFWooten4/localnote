@@ -27,10 +27,17 @@ enum LocalnoteEntry {
     }
     let text = "Localnote standalone verification"
     session.updateText(id: id, text: text)
-    let restored = NoteSession(store: store)
+    let restored = NoteSession(store: JSONNoteStore(fileURL: store.fileURL))
     guard session.problem == nil, restored.isLoaded, restored.problem == nil,
           session.notes.count == 1, session.notes.first?.id == id,
           session.notes.first?.text == text, restored.notes == session.notes else {
+      throw VerificationError.restore
+    }
+    guard FileManager.default.fileExists(atPath: store.editsURL.path) else {
+      throw VerificationError.restore
+    }
+    session.flush()
+    guard !FileManager.default.fileExists(atPath: store.editsURL.path) else {
       throw VerificationError.restore
     }
     // Exercise the production create and recolor paths with a reordered board.

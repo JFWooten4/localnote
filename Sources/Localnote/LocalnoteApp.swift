@@ -121,6 +121,7 @@ private struct WorkspaceView: View {
     .onAppear {
       let open = openWindow
       noteCommands.openBoard = { open(id: "board") }
+      noteCommands.flushNotes = { [session] in session.flush() }
       processNewNoteRequests()
     }
     .onChange(of: noteCommands.revision) { _ in processNewNoteRequests() }

@@ -12,6 +12,9 @@ final class NoteSession: ObservableObject {
   @Published private(set) var isLoaded = false
   private let store: any NoteStore
   private var colorCycle = NoteColorCycle()
+  private var checkpointTask: Task<Void, Never>?
+  private var needsCheckpoint = false
+  private var hasUnsavedChanges = false
 
   init(store: any NoteStore) {
     self.store = store
@@ -27,6 +30,8 @@ final class NoteSession: ObservableObject {
       recentlyDeleted = snapshot.recentlyDeleted
       isLoaded = true
       problem = nil
+      needsCheckpoint = store.hasPendingEdits
+      scheduleCheckpoint()
     } catch {
       problem = "Could not open local notes: \(error.localizedDescription)"
     }
@@ -51,7 +56,21 @@ final class NoteSession: ObservableObject {
     update(&updated)
     guard updated.id == previous.id, updated != previous else { return }
     notes[index] = updated
-    save()
+    if hasUnsavedChanges || problem != nil {
+      save()
+      return
+    }
+    do {
+      needsCheckpoint = try store.saveChange(
+        updated, in: NoteRecoverySnapshot(notes: notes, recentlyDeleted: recentlyDeleted)
+      )
+      problem = nil
+      scheduleCheckpoint()
+    } catch {
+      hasUnsavedChanges = true
+      problem = "Changes are in memory but could not be saved: \(error.localizedDescription)"
+      cancelCheckpoint()
+    }
   }
 
   /// The final array element is the frontmost note.
@@ -63,12 +82,38 @@ final class NoteSession: ObservableObject {
     save()
   }
 
+  private func cancelCheckpoint() {
+    checkpointTask?.cancel()
+    checkpointTask = nil
+  }
+
+  private func scheduleCheckpoint() {
+    cancelCheckpoint()
+    guard needsCheckpoint else { return }
+    checkpointTask = Task { [weak self] in
+      do {
+        try await Task.sleep(nanoseconds: 750_000_000)
+        try Task.checkCancellation()
+      } catch { return }
+      self?.flush()
+    }
+  }
+
+  func flush() {
+    guard needsCheckpoint || hasUnsavedChanges else { return }
+    save()
+  }
+
   func save() {
+    cancelCheckpoint()
     guard isLoaded else { return }
     do {
       try store.saveRecoverySnapshot(NoteRecoverySnapshot(notes: notes, recentlyDeleted: recentlyDeleted))
+      needsCheckpoint = false
+      hasUnsavedChanges = false
       problem = nil
     } catch {
+      hasUnsavedChanges = true
       problem = "Changes are in memory but could not be saved: \(error.localizedDescription)"
     }
   }
@@ -93,9 +138,13 @@ final class NoteSession: ObservableObject {
     } catch let pending as PendingNotePublication {
       problem = "Change saved for recovery; retry publication: \(pending.underlying.localizedDescription)"
     } catch {
+      cancelCheckpoint()
       problem = "The note was not moved: \(error.localizedDescription)"
       return false
     }
+    cancelCheckpoint()
+    needsCheckpoint = false
+    hasUnsavedChanges = problem != nil
     notes = snapshot.notes
     recentlyDeleted = snapshot.recentlyDeleted
     return true
