@@ -33,7 +33,7 @@ final class NotePersistenceTests: XCTestCase {
       let snapshot = try XCTUnwrap(
         JSONSerialization.jsonObject(with: Data(contentsOf: store.fileURL)) as? [String: Any]
       )
-      XCTAssertEqual(snapshot["version"] as? Int, 3)
+      XCTAssertEqual(snapshot["version"] as? Int, 4)
       XCTAssertEqual(try store.load(), notes)
     }
   }

@@ -19,6 +19,7 @@ final class NoteCreationCommands: NSObject, NSApplicationDelegate, ObservableObj
   }
   weak var recordingWindow: NSWindow?
   var openBoard: (() -> Void)?
+  var flushNotes: (() -> Void)?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -37,6 +38,7 @@ final class NoteCreationCommands: NSObject, NSApplicationDelegate, ObservableObj
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
   func applicationWillTerminate(_ notification: Notification) {
+    flushNotes?()
     registration.stop()
     if let statusItem { NSStatusBar.system.removeStatusItem(statusItem) }
     statusItem = nil
