@@ -38,6 +38,7 @@ public final class FloatingNoteWindows: NSObject, ObservableObject, NSWindowDele
   public func synchronize(
     _ states: [NoteID: NoteFloatingWindow],
     makeContent: (NoteID) -> NSView,
+    backgroundColor: (NoteID) -> NSColor? = { _ in nil },
     onChange: @escaping (NoteID, NoteFloatingWindow) -> Void
   ) {
     self.onChange = onChange
@@ -52,6 +53,9 @@ public final class FloatingNoteWindows: NSObject, ObservableObject, NSWindowDele
 
     for (id, stored) in states {
       if var entry = entries[id] {
+        if let color = backgroundColor(id), entry.window.backgroundColor != color {
+          entry.window.backgroundColor = color
+        }
         // Compare model changes, not editor text updates or transient OS sizes.
         if stored.geometry != entry.state.geometry {
           entry.state.geometry = FloatingNoteGeometry.recover(stored.geometry, screens: Self.availableScreens())
@@ -75,6 +79,7 @@ public final class FloatingNoteWindows: NSObject, ObservableObject, NSWindowDele
         var restored = stored
         restored.geometry = FloatingNoteGeometry.recover(stored.geometry, screens: Self.availableScreens())
         let window = makeWindow(content: makeContent(id), state: restored)
+        if let color = backgroundColor(id) { window.backgroundColor = color }
         entries[id] = Entry(window: window, state: restored)
         window.orderFront(nil)
         if restored.geometry != stored.geometry { recovered.append((id, restored)) }

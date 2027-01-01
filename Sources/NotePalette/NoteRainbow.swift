@@ -50,6 +50,10 @@ public extension NotePalette {
       foreground: Color(nsColor: rgb.foreground))
   }
 
+  static func rainbowBackground(_ color: NoteColor) -> NSColor {
+    RainbowRGB(color).color
+  }
+
   static func rainbowForeground(_ color: NoteColor) -> NSColor {
     RainbowRGB(color).foreground
   }

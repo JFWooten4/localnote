@@ -8,7 +8,7 @@
 - [x] Implement safe note deletion with immediate undo and a minimal recovery mechanism. Avoid intrusive confirmation dialogs for ordinary note deletion.
 - [x] Implement plain-text and Markdown clipboard interoperability, preserving lists and checkboxes when copying between Localnote and other applications. Support normal macOS undo, redo, text selection and keyboard editing conventions.
 - [x] Integrate all Localnote features into a cohesive application, reconcile overlapping editor and window-management changes, and verify that creating, editing, moving, hiding, restoring and deleting notes work consistently.
-- [ ] Polish Localnote's appearance with edge-to-edge rainbow-colored notes, restrained window controls, subtle shadows, compact spacing, native typography and accessible keyboard navigation. Remove all unnecessary interface chrome.
+- [x] Polish Localnote's appearance with edge-to-edge rainbow-colored notes, restrained window controls, subtle shadows, compact spacing, native typography and accessible keyboard navigation. Remove all unnecessary interface chrome.
 - [ ] Optimize Localnote for instant startup, responsive typing, low idle CPU usage, minimal memory consumption and efficient persistence, including with hundreds of notes.
 - [ ] Add comprehensive regression tests for Markdown editing, list continuation, checkbox toggling, automatic saving, window restoration, color assignment, undo, keyboard shortcuts and interrupted-write recovery.
 - [x] Create a distributable macOS application bundle, document installation and development, configure release artifacts, and verify that Localnote works independently of a development environment or internet connection.

@@ -43,11 +43,12 @@ final class FloatingNoteGeometryTests: XCTestCase {
     var state = FloatingNoteWindows.newState()
     var nativeChanges: [NoteFloatingWindow] = []
     var created = 0
+    var background = NSColor(srgbRed: 1, green: 0.5, blue: 0.1, alpha: 1)
     func sync(_ states: [NoteID: NoteFloatingWindow]) {
       manager.synchronize(states, makeContent: { _ in
         created += 1
         return NSView()
-      }, onChange: { changedID, update in
+      }, backgroundColor: { _ in background }, onChange: { changedID, update in
         XCTAssertEqual(changedID, id)
         nativeChanges.append(update)
       })
@@ -57,7 +58,12 @@ final class FloatingNoteGeometryTests: XCTestCase {
     let original = try XCTUnwrap(manager.window(for: id))
     XCTAssertEqual(original.level, .normal)
     XCTAssertEqual(created, 1)
+    XCTAssertEqual(original.backgroundColor, background)
+    let changesBeforeRecolor = nativeChanges.count
+    background = NSColor(srgbRed: 0.1, green: 0.8, blue: 0.9, alpha: 1)
     sync([id: state])
+    XCTAssertEqual(original.backgroundColor, background)
+    XCTAssertEqual(nativeChanges.count, changesBeforeRecolor)
     XCTAssertTrue(manager.window(for: id) === original)
     XCTAssertEqual(created, 1)
 

@@ -78,6 +78,8 @@ final class FloatingNotePresenter: ObservableObject {
         session: session, id: id, focus: focus,
         toggleAlwaysOnTop: { [weak self] in self?.toggleAlwaysOnTop(id) }
       ))
+    }, backgroundColor: { [session = session] id in
+      session.notes.first(where: { $0.id == id }).map { NotePalette.rainbowBackground($0.color) }
     }, onChange: { [weak session = session] id, state in
       session?.updateNote(id: id) { $0.floatingWindow = state }
     })
@@ -103,12 +105,15 @@ private struct FloatingNoteEditor: View {
           Spacer()
           Button(action: toggleAlwaysOnTop) {
             Image(systemName: note.floatingWindow?.isAlwaysOnTop == true ? "pin.fill" : "pin")
+              .font(.system(size: 11, weight: .medium))
+              .frame(width: 24, height: 18)
+              .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
           .accessibilityLabel(note.floatingWindow?.isAlwaysOnTop == true ? "Turn off always on top" : "Always on top")
           .help(note.floatingWindow?.isAlwaysOnTop == true ? "Turn off always on top" : "Always on top")
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 4)
         .contextMenu {
           NoteColorMenu(color: note.color) { color in
             session.updateNote(id: id) { $0.color = color }

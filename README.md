@@ -33,7 +33,9 @@ Choose Note > Find in Notes or press Command-F to search all notes without chang
 
 ## Rainbow notes
 
-New notes cycle through red, orange, yellow, green, cyan, blue, and violet. Right-click a note's drag handle or its inactive preview to select a different color, without changing the creation cycle. The editor and the rest of the card automatically use a contrasting black or white foreground. Colors persist with each note; on startup the creation cycle resumes from the saved note count.
+Use the plus button to add a note, drag its top grip to move it, and drag the lower-right handle to resize it. Enable Keyboard Navigation in macOS if needed, then use Tab and Shift-Tab to focus the controls. A contrasting outline identifies the focused move or resize handle; the arrow keys adjust that handle by 16 points. Use the note’s compact action menu to change its color, float it, or delete it without right-clicking.
+
+New notes cycle through red, orange, yellow, green, cyan, blue, and violet. Use the action menu or right-click a note's drag handle or its inactive preview to select a different color, without changing the creation cycle. The editor and the rest of the card automatically use a contrasting black or white foreground. Colors persist with each note; on startup the creation cycle resumes from the saved note count.
 
 ## Floating notes
 
