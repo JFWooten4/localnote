@@ -8,6 +8,8 @@
   <string>Localnote</string>
   <key>CFBundleExecutable</key>
   <string>Localnote</string>
+  <key>CFBundleIconFile</key>
+  <string>Localnote.icns</string>
   <key>CFBundleIdentifier</key>
   <string>com.jfwooten4.localnote</string>
   <key>CFBundleInfoDictionaryVersion</key>
