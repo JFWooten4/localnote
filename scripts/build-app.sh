@@ -13,9 +13,11 @@ mkdir -p dist
 stage="$(mktemp -d "$PWD/dist/.localnote.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 app="$stage/Localnote.app"
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 install -m 755 "$bin_dir/Localnote" "$app/Contents/MacOS/Localnote"
 install -m 644 packaging/Info.plist "$app/Contents/Info.plist"
+swift scripts/generate-app-icon.swift "$stage/Localnote.iconset"
+/usr/bin/iconutil -c icns -o "$app/Contents/Resources/Localnote.icns" "$stage/Localnote.iconset"
 /usr/bin/plutil -lint "$app/Contents/Info.plist"
 /usr/bin/codesign --force --sign - --timestamp=none "$app"
 /usr/bin/codesign --verify --strict "$app"

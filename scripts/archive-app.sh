@@ -24,6 +24,23 @@ bundle="$work/extracted/Localnote.app"
 /usr/bin/codesign --verify --strict "$bundle"
 test -x "$bundle/Contents/MacOS/Localnote"
 
+# Check the archived app icon, not merely the source or build staging files.
+icon_file="$(/usr/bin/plutil -extract CFBundleIconFile raw -o - "$bundle/Contents/Info.plist")"
+test "$icon_file" = Localnote.icns
+test -s "$bundle/Contents/Resources/$icon_file"
+/usr/bin/iconutil -c iconset -o "$work/verified.iconset" "$bundle/Contents/Resources/$icon_file"
+for size in 16 32 128 256 512; do
+  for scale in 1 2; do
+    suffix=""
+    if [[ "$scale" = 2 ]]; then suffix="@2x"; fi
+    image="$work/verified.iconset/icon_${size}x${size}${suffix}.png"
+    pixels="$((size * scale))"
+    dimensions="$(/usr/bin/sips -g pixelWidth -g pixelHeight "$image")"
+    grep -Eq "pixelWidth: $pixels$" <<< "$dimensions"
+    grep -Eq "pixelHeight: $pixels$" <<< "$dimensions"
+  done
+done
+
 # Launch the extracted release binary from outside the source tree with a minimal
 # environment and network access denied. The verification mode uses only a
 # uniquely named temporary directory, never the user's notes.
